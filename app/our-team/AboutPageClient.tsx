@@ -184,7 +184,7 @@ export default function AboutPageClient({ mentors }: AboutPageClientProps) {
             className="relative min-w-0 w-full lg:sticky lg:top-[96px] self-start flex flex-col items-center lg:items-end justify-center py-4 lg:py-6"
           >
             {/* Constrained founder portrait so the image is proportional and balanced */}
-            <div className="relative w-full max-w-[500px] xl:max-w-[540px]">
+            <figure className="relative w-full max-w-[500px] xl:max-w-[540px]">
               <Image
                 src="/shanti-founder.png"
                 alt="Shanti Swaroop – Founder, ACHARYA Educational Services"
@@ -196,20 +196,22 @@ export default function AboutPageClient({ mentors }: AboutPageClientProps) {
                 priority
               />
 
-              {/* Quote positioned from shoulder to shoulder across lower chest/torso */}
-              <div className="absolute left-[12%] right-[9%] bottom-[3%] z-10 drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]">
-                <p
-                  className="text-left text-[clamp(1.05rem,1.45vw,1.3rem)] leading-snug text-yellow-100/95 italic font-medium"
-                  style={{ fontFamily: '"Libre Caslon Text", Georgia, serif' }}
-                >
-                  Don&apos;t just discover a passion. Pursue it for years, research it deeply, build something meaningful, and create a difference.
-                </p>
-                <p className="mt-3 text-left font-semibold uppercase tracking-[0.14em] leading-relaxed text-yellow-400 text-[0.66rem] sm:text-[0.74rem] lg:text-[0.8rem]">
-                  <span className="block">Shanti Swaroop</span>
+              {/* Founder's quote, below the portrait */}
+              <figcaption className="mt-6 px-2 sm:px-4">
+                <blockquote className="relative border-l-2 border-yellow-400/60 pl-5">
+                  <p
+                    className="text-left text-[clamp(1.05rem,1.45vw,1.3rem)] leading-snug text-yellow-100/95 italic font-medium"
+                    style={{ fontFamily: '"Libre Caslon Text", Georgia, serif' }}
+                  >
+                    &ldquo;Don&rsquo;t just discover a passion. Pursue it for years, research it deeply, build something meaningful, and create a difference.&rdquo;
+                  </p>
+                </blockquote>
+                <p className="mt-3 pl-5 text-left font-semibold uppercase tracking-[0.14em] leading-relaxed text-yellow-400 text-[0.66rem] sm:text-[0.74rem] lg:text-[0.8rem]">
+                  <span className="block">— Shanti Swaroop</span>
                   <span className="mt-0.5 block text-yellow-300/80">Founder, ACHARYA</span>
                 </p>
-              </div>
-            </div>
+              </figcaption>
+            </figure>
           </motion.div>
 
         </div>
