@@ -83,6 +83,8 @@ import MentorMessages from "../../components/student/MentorMessages";
 import StudentScheduleView from "@/components/student/StudentScheduleView";
 import StudentMentorCalendar from "@/components/calendar/StudentMentorCalendar";
 import StudentMeetingMinutes from "@/components/student/StudentMeetingMinutes";
+import CollegePrepDossier from "@/components/student/CollegePrepDossier";
+import { hasCollegePrepAccess } from "@/lib/college-prep-dossier";
 import StudentTaskManager from "@/components/student/StudentTaskManager";
 import ProgressReportList from "@/components/common/ProgressReportList";
 import DashboardLoadingSkeleton, { ShimmerSkeleton } from "@/components/ui/dashboard-loading-skeleton";
@@ -102,6 +104,7 @@ interface Student {
     program: string;
     subject: string;
     isActive: boolean;
+    access?: string;
   }>;
   teachers: Array<{
     id: number;
@@ -708,7 +711,8 @@ type StudentDashboardTab =
   | "progress"
   | "resources"
   | "messages"
-  | "meeting-minutes";
+  | "meeting-minutes"
+  | "dossier";
 
 const createStudentTabLoadingState = (): Record<StudentDashboardTab, boolean> => ({
   overview: false,
@@ -722,6 +726,7 @@ const createStudentTabLoadingState = (): Record<StudentDashboardTab, boolean> =>
   resources: false,
   messages: false,
   "meeting-minutes": false,
+  dossier: false,
 });
 
 const createStudentTabReadyState = (): Record<StudentDashboardTab, boolean> => ({
@@ -736,6 +741,7 @@ const createStudentTabReadyState = (): Record<StudentDashboardTab, boolean> => (
   resources: false,
   messages: false,
   "meeting-minutes": false,
+  dossier: false,
 });
 
 export default function StudentDashboard() {
@@ -941,12 +947,19 @@ export default function StudentDashboard() {
       "resources",
       "messages",
       "meeting-minutes",
+      "dossier",
     ]);
     if (tab && allowedTabs.has(tab as StudentDashboardTab)) {
       setActiveTab(tab as StudentDashboardTab);
     }
     setIsUrlStateReady(true);
   }, []);
+
+  // The dossier tab is only for College Prep students; send anyone else back to the overview.
+  useEffect(() => {
+    if (activeTab !== "dossier" || !student) return;
+    if (!hasCollegePrepAccess(student.enrollments)) setActiveTab("overview");
+  }, [activeTab, student]);
 
   useEffect(() => {
     if (!isUrlStateReady) return;
@@ -1288,6 +1301,8 @@ export default function StudentDashboard() {
     }
   };
 
+  const isCollegePrepStudent = hasCollegePrepAccess(student?.enrollments);
+
   const sidebarItems = [
     {
       title: "Overview",
@@ -1303,6 +1318,17 @@ export default function StudentDashboard() {
       isActive: activeTab === "tasks",
       onClick: () => setActiveTab("tasks"),
     },
+    ...(isCollegePrepStudent
+      ? [
+          {
+            title: "College Dossier",
+            url: "#",
+            icon: GraduationCap,
+            isActive: activeTab === "dossier",
+            onClick: () => setActiveTab("dossier"),
+          },
+        ]
+      : []),
     {
       title: "Assignments",
       url: "#",
@@ -1968,6 +1994,11 @@ export default function StudentDashboard() {
       title: "Meeting Minutes",
       description: "Submit your notes and view teacher-approved meeting minutes.",
       icon: FileText,
+    },
+    dossier: {
+      title: "College Dossier",
+      description: "Your College Prep questionnaire: academics, tests, courses, activities and college preferences.",
+      icon: GraduationCap,
     },
   };
 
@@ -3290,6 +3321,8 @@ export default function StudentDashboard() {
                 )}
 
                 {activeTab === "meeting-minutes" && <StudentMeetingMinutes />}
+
+                {activeTab === "dossier" && isCollegePrepStudent && <CollegePrepDossier />}
 
                 {activeTab === "progress" && (
                   <div className="space-y-4 sm:space-y-6">
