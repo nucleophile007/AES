@@ -331,6 +331,14 @@ export default function ParentDashboard() {
   const [tabLoadingState, setTabLoadingState] = useState<Record<ParentDashboardTab, boolean>>(createParentTabLoadingState);
   const [tabReadyState, setTabReadyState] = useState<Record<ParentDashboardTab, boolean>>(createParentTabReadyState);
 
+  // Open the tab named in the URL (e.g. links in emails: /parent-dashboard?tab=meeting-minutes).
+  useEffect(() => {
+    const tab = new URLSearchParams(window.location.search).get("tab");
+    if (tab && Object.prototype.hasOwnProperty.call(createParentTabLoadingState(), tab)) {
+      setActiveTab(tab as ParentDashboardTab);
+    }
+  }, []);
+
   // Overview / Progress
   const [progress, setProgress] = useState<StudentProgress[]>([]);
   const [progressLoading, setProgressLoading] = useState(true);

@@ -161,14 +161,17 @@ export async function POST(request: NextRequest) {
       },
     })));
 
-    const notification = await sendAcademicNotification({
-      recipients: validStudents.flatMap((student) => [
-        { email: student.email, name: student.name },
-        {
-          email: student.parentAccount?.email || student.parentEmail,
-          name: student.parentAccount?.name || student.parentName,
-        },
-      ]),
+    // Students and parents get the same email, but each is linked to their own dashboard.
+    const studentRecipients = validStudents.map((student) => ({ email: student.email, name: student.name }));
+    const studentEmails = new Set(studentRecipients.map((recipient) => normalizeEmail(recipient.email)));
+    const parentRecipients = validStudents
+      .map((student) => ({
+        email: student.parentAccount?.email || student.parentEmail,
+        name: student.parentAccount?.name || student.parentName,
+      }))
+      // If a parent shares the student's email, they already get the student copy.
+      .filter((recipient) => !studentEmails.has(normalizeEmail(recipient.email)));
+    const emailContent = {
       subject: `Meeting minutes • ${meeting.title}`,
       heading: 'Final meeting minutes from your mentor',
       message: `${teacher.name} prepared and shared the final minutes for ${meeting.title}.`,
@@ -179,9 +182,25 @@ export async function POST(request: NextRequest) {
         { label: 'Final minutes', value: minutes },
       ],
       actionLabel: 'View meeting minutes',
-      actionUrl: getApplicationUrl('/student-dashboard?tab=meeting-minutes'),
       replyTo: teacher.email,
-    });
+    };
+    const [studentNotification, parentNotification] = await Promise.all([
+      sendAcademicNotification({
+        ...emailContent,
+        recipients: studentRecipients,
+        actionUrl: getApplicationUrl('/student-dashboard?tab=meeting-minutes'),
+      }),
+      sendAcademicNotification({
+        ...emailContent,
+        recipients: parentRecipients,
+        actionUrl: getApplicationUrl('/parent-dashboard?tab=meeting-minutes'),
+      }),
+    ]);
+    const notification = {
+      attempted: studentNotification.attempted + parentNotification.attempted,
+      sent: studentNotification.sent + parentNotification.sent,
+      failed: studentNotification.failed + parentNotification.failed,
+    };
 
     return NextResponse.json({
       success: true,

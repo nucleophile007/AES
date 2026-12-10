@@ -10,23 +10,23 @@ datasource db {
 }
 
 model WebinarRegistration {
-  id            Int      @id @default(autoincrement())
-  email         String
-  parentName    String
-  parentEmail   String
-  parentPhone   String
-  studentName   String
-  grade         String
-  schoolName    String
-  program       String
-  preferredTime String
-  createdAt     DateTime @default(now())
-  approved      Boolean  @default(false)
-  adminEmail    String?
-  cancelled     Boolean  @default(false)
+  id                 Int       @id @default(autoincrement())
+  email              String
+  parentName         String
+  parentEmail        String
+  parentPhone        String
+  studentName        String
+  grade              String
+  schoolName         String
+  program            String
+  preferredTime      String
+  createdAt          DateTime  @default(now())
+  approved           Boolean   @default(false)
+  adminEmail         String?
+  cancelled          Boolean   @default(false)
   cancellationReason String?
-  cancelledAt   DateTime?
-  cancelledBy   String?
+  cancelledAt        DateTime?
+  cancelledBy        String?
 }
 
 model AvailabilityDay {
@@ -105,6 +105,7 @@ model Student {
   Testimonial           Testimonial[]
   assignedTasks         StudentTask[]          @relation("StudentAssignedTasks")
   mentorSlotBookings    MentorSlotBooking[]
+  collegePrepDossier    CollegePrepDossier?
 }
 
 model TeacherStudent {
@@ -1082,4 +1083,24 @@ model VideoTestimonial {
   updatedAt    DateTime @updatedAt
 
   @@index([isVisible, displayOrder])
+}
+
+model CollegePrepDossier {
+  id                 Int       @id @default(autoincrement())
+  studentId          Int       @unique
+  // Phase 1
+  personal           Json      @default("{}")
+  academics          Json      @default("{}")
+  testing            Json      @default("{}")
+  coursework         Json      @default("{}")
+  // Phase 2
+  majorCareer        Json      @default("{}")
+  projects           Json      @default("{}")
+  extracurriculars   Json      @default("{}")
+  collegePreferences Json      @default("{}")
+  counselorNotes     Json      @default("{}")
+  phase1SubmittedAt  DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  student            Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
 }
