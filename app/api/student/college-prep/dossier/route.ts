@@ -52,7 +52,7 @@ async function requireCollegePrepStudent(request: NextRequest): Promise<AccessRe
   if (!hasCollegePrepAccess(student.enrollments)) {
     return {
       ok: false,
-      response: NextResponse.json({ error: 'The dossier is available to students enrolled in College Prep.' }, { status: 403 }),
+      response: NextResponse.json({ error: 'The dossier is available to students enrolled in College Prep or UACHIEVE College Prep.' }, { status: 403 }),
     };
   }
   const { enrollments: _enrollments, ...info } = student;

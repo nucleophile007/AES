@@ -59,16 +59,16 @@ model Teacher {
   classSchedules          ClassSchedule[]
   meetingMinuteMeetings   MeetingMinuteMeeting[]
   mentorProfile           Mentor?
+  mentorAvailabilitySlots MentorAvailabilitySlot[]
   progressReports         ProgressReport[]
   resources               Resource[]
   studentGroups           StudentGroup[]
   submissionRemarks       StudentSubmissionRemark[]
-  students                TeacherStudent[]
-  createdTasks            Task[]                    @relation("MentorCreatedTasks")
-  reviewedTasks           StudentTask[]             @relation("MentorReviewedTasks")
   assignedTasks           StudentTask[]             @relation("MentorAssignedTasks")
+  reviewedTasks           StudentTask[]             @relation("MentorReviewedTasks")
+  createdTasks            Task[]                    @relation("MentorCreatedTasks")
   taskTemplates           TaskTemplate[]
-  mentorAvailabilitySlots MentorAvailabilitySlot[]
+  students                TeacherStudent[]
 }
 
 model Student {
@@ -91,8 +91,10 @@ model Student {
   AssignmentTarget      AssignmentTarget[]
   Blog                  Blog[]
   classSchedules        ClassSchedule[]
+  collegePrepDossier    CollegePrepDossier?
   enrollments           Enrollment[]
   meetingMinuteRequests MeetingMinuteRequest[]
+  mentorSlotBookings    MentorSlotBooking[]
   Payment               Payment[]
   progressReports       ProgressReport[]
   Research              Research[]
@@ -100,12 +102,10 @@ model Student {
   groupMemberships      StudentGroupMember[]
   assignedResources     StudentResource[]
   studentSubmissions    StudentSubmission[]
+  assignedTasks         StudentTask[]          @relation("StudentAssignedTasks")
   submissions           Submission[]
   teacherLinks          TeacherStudent[]
   Testimonial           Testimonial[]
-  assignedTasks         StudentTask[]          @relation("StudentAssignedTasks")
-  mentorSlotBookings    MentorSlotBooking[]
-  collegePrepDossier    CollegePrepDossier?
 }
 
 model TeacherStudent {
@@ -820,66 +820,50 @@ model RefreshToken {
   @@index([userId, userRole])
 }
 
-enum MeetingSource {
-  GOOGLE
-  AES_SCHEDULE
-}
-
-enum MeetingMinuteStatus {
-  ASSIGNED
-  SUBMITTED
-  APPROVED
-}
-
-enum MeetingMinuteCreationMode {
-  STUDENT_ASSIGNED
-  MENTOR_DIRECT
-}
-
 model Task {
   id                          Int                   @id @default(autoincrement())
   title                       String
-  description                 String                @db.Text
+  description                 String
   category                    String                @default("General")
-  priority                    String                @default("MEDIUM") // LOW, MEDIUM, HIGH, URGENT
+  priority                    String                @default("MEDIUM")
   deadline                    DateTime?
-  /// Who created the task: TEACHER (creatorId set) or ADMIN (creatorAdminEmail set).
-  /// Enforced by the Task_creator_check constraint in the database.
-  creatorRole                 String                @default("TEACHER")
   creatorId                   Int?
-  creator                     Teacher?              @relation("MentorCreatedTasks", fields: [creatorId], references: [id], onDelete: Cascade)
-  creatorAdminEmail           String?
-  /// Display name of the creator, kept for admins (who have no Teacher row).
-  creatorName                 String?
   requireSubmissionNote       Boolean               @default(false)
   requireFileUpload           Boolean               @default(false)
   requireUrl                  Boolean               @default(false)
   requireExternalConfirmation Boolean               @default(false)
-  externalConfirmationPrompt  String?               @db.Text
+  externalConfirmationPrompt  String?
   requireMentorApproval       Boolean               @default(false)
-  /// Every checklist step must be ticked before the student can submit.
-  requireChecklistComplete    Boolean               @default(false)
   isCancelled                 Boolean               @default(false)
+  createdAt                   DateTime              @default(now())
+  updatedAt                   DateTime              @updatedAt
   /// Checklist definition: [{ id: string, title: string }]; completion is tracked per student.
   checklist                   Json?
+  linkedAssignmentId          Int?
+  linkedMeetingId             Int?
+  linkedResourceId            Int?
+  /// Set once the next occurrence has been generated.
+  nextOccurrenceCreatedAt     DateTime?
   /// Recurrence: WEEKLY | BIWEEKLY | MONTHLY (requires a deadline).
   recurrence                  String?
   recurrenceEndsAt            DateTime?
   /// First task of a recurring series (null for the first one itself).
   seriesId                    Int?
-  /// Set once the next occurrence has been generated.
-  nextOccurrenceCreatedAt     DateTime?
   templateId                  Int?
-  template                    TaskTemplate?         @relation(fields: [templateId], references: [id], onDelete: SetNull)
-  linkedAssignmentId          Int?
-  linkedAssignment            Assignment?           @relation(fields: [linkedAssignmentId], references: [id], onDelete: SetNull)
-  linkedResourceId            Int?
-  linkedResource              Resource?             @relation(fields: [linkedResourceId], references: [id], onDelete: SetNull)
-  linkedMeetingId             Int?
-  linkedMeeting               MeetingMinuteMeeting? @relation(fields: [linkedMeetingId], references: [id], onDelete: SetNull)
-  createdAt                   DateTime              @default(now())
-  updatedAt                   DateTime              @updatedAt
+  /// Every checklist step must be ticked before the student can submit.
+  requireChecklistComplete    Boolean               @default(false)
+  creatorAdminEmail           String?
+  /// Display name of the creator, kept for admins (who have no Teacher row).
+  creatorName                 String?
+  /// Who created the task: TEACHER (creatorId set) or ADMIN (creatorAdminEmail set).
+  /// Enforced by the Task_creator_check constraint in the database.
+  creatorRole                 String                @default("TEACHER")
   studentTasks                StudentTask[]
+  creator                     Teacher?              @relation("MentorCreatedTasks", fields: [creatorId], references: [id], onDelete: Cascade)
+  linkedAssignment            Assignment?           @relation(fields: [linkedAssignmentId], references: [id])
+  linkedMeeting               MeetingMinuteMeeting? @relation(fields: [linkedMeetingId], references: [id])
+  linkedResource              Resource?             @relation(fields: [linkedResourceId], references: [id])
+  template                    TaskTemplate?         @relation(fields: [templateId], references: [id])
 
   @@index([creatorId])
   @@index([creatorRole])
@@ -898,37 +882,37 @@ model Task {
 model StudentTask {
   id                          Int            @id @default(autoincrement())
   taskId                      Int
-  assigneeRole                String         @default("STUDENT")
   studentId                   Int?
-  assigneeTeacherId           Int?
-  assigneeParentId            Int?
-  status                      String         @default("TODO") // TODO, IN_PROGRESS, SUBMITTED, CHANGES_REQUESTED, COMPLETED
+  status                      String         @default("TODO")
   startedAt                   DateTime?
   submittedAt                 DateTime?
   completedAt                 DateTime?
-  submissionNote              String?        @db.Text
-  submissionUrl               String?        @db.Text
-  submissionFileUrl           String?        @db.Text
+  submissionNote              String?
+  submissionUrl               String?
+  submissionFileUrl           String?
   submissionFileName          String?
   submissionExternalConfirmed Boolean        @default(false)
+  mentorFeedback              String?
+  reviewedAt                  DateTime?
+  reviewedById                Int?
+  createdAt                   DateTime       @default(now())
+  updatedAt                   DateTime       @updatedAt
   /// Ids of checklist items (from Task.checklist) this student has ticked.
   checklistDone               Json?
   dueSoonReminderSentAt       DateTime?
   overdueReminderSentAt       DateTime?
-  mentorFeedback              String?        @db.Text
-  reviewedAt                  DateTime?
-  reviewedById                Int?
-  reviewedBy                  Teacher?       @relation("MentorReviewedTasks", fields: [reviewedById], references: [id], onDelete: SetNull)
+  assigneeParentId            Int?
+  assigneeRole                String         @default("STUDENT")
+  assigneeTeacherId           Int?
   /// Set instead of reviewedById when an admin reviewed the work.
   reviewedByAdminEmail        String?
-  createdAt                   DateTime       @default(now())
-  updatedAt                   DateTime       @updatedAt
-  task                        Task           @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  student                     Student?       @relation("StudentAssignedTasks", fields: [studentId], references: [id], onDelete: Cascade)
-  assigneeTeacher             Teacher?       @relation("MentorAssignedTasks", fields: [assigneeTeacherId], references: [id], onDelete: Cascade)
   assigneeParent              ParentAccount? @relation("ParentAssignedTasks", fields: [assigneeParentId], references: [id], onDelete: Cascade)
-  comments                    TaskComment[]
+  assigneeTeacher             Teacher?       @relation("MentorAssignedTasks", fields: [assigneeTeacherId], references: [id], onDelete: Cascade)
+  reviewedBy                  Teacher?       @relation("MentorReviewedTasks", fields: [reviewedById], references: [id])
+  student                     Student?       @relation("StudentAssignedTasks", fields: [studentId], references: [id], onDelete: Cascade)
+  task                        Task           @relation(fields: [taskId], references: [id], onDelete: Cascade)
   activities                  TaskActivity[]
+  comments                    TaskComment[]
 
   @@unique([taskId, studentId])
   @@unique([taskId, assigneeTeacherId])
@@ -945,10 +929,10 @@ model TaskComment {
   id             Int         @id @default(autoincrement())
   studentTaskId  Int
   authorId       Int
-  authorRole     String // "teacher" | "student"
+  authorRole     String
   authorName     String
-  content        String      @db.Text
-  attachmentUrl  String?     @db.Text
+  content        String
+  attachmentUrl  String?
   attachmentName String?
   createdAt      DateTime    @default(now())
   studentTask    StudentTask @relation(fields: [studentTaskId], references: [id], onDelete: Cascade)
@@ -960,10 +944,10 @@ model TaskComment {
 model TaskActivity {
   id              Int         @id @default(autoincrement())
   studentTaskId   Int
-  action          String // CREATED, STATUS_CHANGED, SUBMITTED, CHANGES_REQUESTED, APPROVED, REOPENED, COMMENT_ADDED, CANCELLED
-  details         String?     @db.Text
+  action          String
+  details         String?
   performedById   Int
-  performedByRole String // "teacher" | "student"
+  performedByRole String
   performedByName String
   createdAt       DateTime    @default(now())
   studentTask     StudentTask @relation(fields: [studentTaskId], references: [id], onDelete: Cascade)
@@ -975,10 +959,9 @@ model TaskActivity {
 model TaskTemplate {
   id                          Int      @id @default(autoincrement())
   teacherId                   Int
-  teacher                     Teacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
   name                        String
   title                       String
-  description                 String   @db.Text
+  description                 String
   category                    String   @default("General")
   priority                    String   @default("MEDIUM")
   /// Days after creation the deadline falls on (null = no default deadline).
@@ -987,16 +970,17 @@ model TaskTemplate {
   requireFileUpload           Boolean  @default(false)
   requireUrl                  Boolean  @default(false)
   requireExternalConfirmation Boolean  @default(false)
-  externalConfirmationPrompt  String?  @db.Text
+  externalConfirmationPrompt  String?
   requireMentorApproval       Boolean  @default(false)
-  /// Every checklist step must be ticked before the student can submit.
-  requireChecklistComplete    Boolean  @default(false)
   checklist                   Json?
   recurrence                  String?
   usageCount                  Int      @default(0)
   createdAt                   DateTime @default(now())
   updatedAt                   DateTime @updatedAt
+  /// Every checklist step must be ticked before the student can submit.
+  requireChecklistComplete    Boolean  @default(false)
   tasks                       Task[]
+  teacher                     Teacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
 
   @@unique([teacherId, name])
   @@index([teacherId])
@@ -1005,17 +989,15 @@ model TaskTemplate {
 model TaskSavedFilter {
   id        Int      @id @default(autoincrement())
   ownerId   Int
-  ownerRole String // "teacher" | "student"
+  ownerRole String
   name      String
   /// URL query string of the filter state, e.g. "status=SUBMITTED&priority=HIGH"
-  query     String   @db.Text
+  query     String
   createdAt DateTime @default(now())
 
   @@unique([ownerRole, ownerId, name])
   @@index([ownerRole, ownerId])
 }
-
-// Mentor availability & slot booking (from main: mentor calendar feature)
 
 model MentorAvailabilitySlot {
   id        Int                      @id @default(autoincrement())
@@ -1053,19 +1035,6 @@ model MentorSlotBooking {
   @@index([studentId, status])
 }
 
-enum MentorAvailabilityStatus {
-  OPEN
-  BOOKED
-  CANCELLED
-}
-
-enum MentorSlotBookingStatus {
-  PENDING
-  APPROVED
-  DECLINED
-  CANCELLED
-}
-
 /// Video testimonials uploaded from AES-Admin. Files live in the R2 bucket under "video-testimonials/".
 model VideoTestimonial {
   id           Int      @id @default(autoincrement())
@@ -1088,19 +1057,46 @@ model VideoTestimonial {
 model CollegePrepDossier {
   id                 Int       @id @default(autoincrement())
   studentId          Int       @unique
-  // Phase 1
-  personal           Json      @default("{}")
   academics          Json      @default("{}")
-  testing            Json      @default("{}")
-  coursework         Json      @default("{}")
-  // Phase 2
-  majorCareer        Json      @default("{}")
-  projects           Json      @default("{}")
-  extracurriculars   Json      @default("{}")
-  collegePreferences Json      @default("{}")
-  counselorNotes     Json      @default("{}")
-  phase1SubmittedAt  DateTime?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
+  collegePreferences Json      @default("{}")
+  counselorNotes     Json      @default("{}")
+  coursework         Json      @default("{}")
+  extracurriculars   Json      @default("{}")
+  majorCareer        Json      @default("{}")
+  personal           Json      @default("{}")
+  phase1SubmittedAt  DateTime?
+  projects           Json      @default("{}")
+  testing            Json      @default("{}")
   student            Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+}
+
+enum MeetingSource {
+  GOOGLE
+  AES_SCHEDULE
+}
+
+enum MeetingMinuteStatus {
+  ASSIGNED
+  SUBMITTED
+  APPROVED
+}
+
+enum MeetingMinuteCreationMode {
+  STUDENT_ASSIGNED
+  MENTOR_DIRECT
+}
+
+enum MentorAvailabilityStatus {
+  OPEN
+  BOOKED
+  CANCELLED
+}
+
+enum MentorSlotBookingStatus {
+  PENDING
+  APPROVED
+  DECLINED
+  CANCELLED
 }

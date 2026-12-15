@@ -40,6 +40,10 @@ describe('hasCollegePrepAccess', () => {
   it('treats a missing access field as unblocked and ignores case/spacing', () => {
     expect(hasCollegePrepAccess([{ program: ' college prep ', isActive: true }])).toBe(true);
   });
+
+  it('allows active, unblocked UACHIEVE College Prep students', () => {
+    expect(hasCollegePrepAccess([{ program: ' UACHIEVE College Prep ', isActive: true, access: 'unblocked' }])).toBe(true);
+  });
 });
 
 describe('current grade from graduation year', () => {

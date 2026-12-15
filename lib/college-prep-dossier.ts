@@ -6,6 +6,8 @@
 // college preferences, counselor notes.
 
 export const COLLEGE_PREP_PROGRAM = 'College Prep';
+export const UACHIEVE_COLLEGE_PREP_PROGRAM = 'UACHIEVE College Prep';
+const COLLEGE_PREP_PROGRAM_NAMES = [COLLEGE_PREP_PROGRAM, UACHIEVE_COLLEGE_PREP_PROGRAM].map((program) => program.toLowerCase());
 
 /** Set to false to hide Steps 2–4 (Phase 2) again; the API then only accepts Phase 1 sections. */
 export const DOSSIER_PHASE_2_ENABLED = true;
@@ -16,12 +18,12 @@ type EnrollmentLike = {
   access?: string | null;
 };
 
-/** True when the student has an active, unblocked College Prep enrollment. */
+/** True when the student has an active, unblocked College Prep or UACHIEVE College Prep enrollment. */
 export function hasCollegePrepAccess(enrollments: readonly EnrollmentLike[] | null | undefined): boolean {
   if (!Array.isArray(enrollments)) return false;
   return enrollments.some(
     (enrollment) =>
-      (enrollment.program || '').trim().toLowerCase() === COLLEGE_PREP_PROGRAM.toLowerCase() &&
+      COLLEGE_PREP_PROGRAM_NAMES.includes((enrollment.program || '').trim().toLowerCase()) &&
       enrollment.isActive !== false &&
       (enrollment.access || 'unblocked') !== 'blocked',
   );

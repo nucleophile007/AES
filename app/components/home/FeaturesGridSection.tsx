@@ -111,29 +111,17 @@ export default function FeaturesGridSection() {
                   </div>
                 </div>
               ) : story ? (
-                <div className="relative w-full max-w-md mx-auto">
+                <div className="relative w-full max-w-sm mx-auto">
                   <div className="relative rounded-3xl p-[1px] bg-gradient-to-br from-[#F4BE4A]/32 via-slate-600/15 to-sky-400/25 shadow-[0_18px_48px_rgba(2,6,23,0.56)]">
                     <div className="relative rounded-[22px] bg-slate-800/95 border border-slate-700/70 p-3 overflow-hidden">
                       <div className="pointer-events-none absolute inset-0 rounded-[22px] bg-[radial-gradient(100%_70%_at_50%_0%,rgba(148,163,184,0.14),transparent_65%)]" />
-                    <div className={cn(
-                      "pointer-events-none absolute top-5 left-5 z-50 rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.22em] transition-all duration-300 backdrop-blur-md",
-                      beforeActive
-                        ? "border border-[#F3BA49]/85 bg-[#EE8F1B]/34 text-[#FFF1D8] shadow-[0_0_0_1px_rgba(243,186,73,0.2),0_0_24px_rgba(238,143,27,0.24)]"
-                        : "border border-[#F3BA49]/55 bg-[#EE8F1B]/16 text-[#FFE2B0]/90"
-                    )}>
-                      Before
-                    </div>
-                    <div className={cn(
-                      "pointer-events-none absolute top-5 right-5 z-50 rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.22em] transition-all duration-300 backdrop-blur-md",
-                      afterActive
-                        ? "border border-blue-300/85 bg-blue-500/34 text-blue-50 shadow-[0_0_0_1px_rgba(147,197,253,0.25),0_0_24px_rgba(59,130,246,0.24)]"
-                        : "border border-blue-300/55 bg-blue-500/16 text-blue-100/90"
-                    )}>
-                      After
-                    </div>
+                      <h3 className="relative mb-3 truncate px-2 text-center text-lg font-semibold tracking-wide text-white sm:text-xl">
+                        Student Story
+                      </h3>
                       <div className="relative">
                         <Compare
-                          className="w-full h-[420px] rounded-2xl"
+                          className="w-full h-[360px] rounded-2xl"
+                          orientation="vertical"
                           slideMode="drag"
                           mobileTapToggle
                           centerSafeZonePx={24}
@@ -142,41 +130,57 @@ export default function FeaturesGridSection() {
                           autoplayDuration={8000}
                           firstContent={
                             <div className={cn(
-                              "relative h-full w-full overflow-hidden bg-gradient-to-br from-[#7A3E06] via-[#8F4708] to-[#241A15] pl-5 pr-16 pt-14 pb-6 sm:pl-6 sm:pr-20 transition-all duration-300",
+                              "relative flex h-full w-full items-center justify-center overflow-hidden bg-gradient-to-br from-yellow-100 via-amber-200 to-yellow-400 px-5 pt-12 pb-6 text-center sm:px-6 transition-all duration-300",
                               beforeActive ? "saturate-110 brightness-105" : "saturate-90 brightness-90"
                             )}>
+                              <span className={cn(
+                                "pointer-events-none absolute top-4 left-4 z-10 rounded-full border-2 px-4 py-1.5 text-xs font-extrabold uppercase tracking-[0.18em] shadow-lg transition-all duration-300 backdrop-blur-md sm:text-sm",
+                                  beforeActive
+                                  ? "border-yellow-100 bg-amber-500 text-white shadow-[0_0_0_2px_rgba(255,255,255,0.35),0_0_28px_rgba(245,158,11,0.55)]"
+                                  : "border-amber-300 bg-amber-100/90 text-amber-900"
+                              )}>
+                                Before
+                              </span>
                               <p
                                 className={cn(
-                                  "mx-auto text-[#FFF0D5] whitespace-pre-wrap antialiased",
+                                  "mx-auto text-center text-amber-950 whitespace-pre-wrap antialiased",
                                   storyTextSettings.textClass
                                 )}
                                 style={sharedTextClampStyle}
                               >
                                 {beforeText || "Before story not available."}
                               </p>
-                              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#7A3E06]/95 via-[#8F4708]/72 to-transparent" />
+                              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-amber-300/80 via-yellow-200/35 to-transparent" />
                             </div>
                           }
                           secondContent={
                             <div className={cn(
-                              "relative h-full w-full overflow-hidden bg-gradient-to-br from-blue-950 via-sky-950 to-slate-900 pl-16 pr-5 pt-14 pb-6 sm:pl-20 sm:pr-6 transition-all duration-300",
+                              "relative flex h-full w-full items-center justify-center overflow-hidden bg-gradient-to-br from-sky-100 via-sky-300 to-sky-500 px-5 pt-12 pb-12 text-center sm:px-6 transition-all duration-300",
                               afterActive ? "saturate-110 brightness-105" : "saturate-90 brightness-90"
                             )}>
+                              <span className={cn(
+                                "pointer-events-none absolute right-4 bottom-4 z-10 rounded-full border-2 px-4 py-1.5 text-xs font-extrabold uppercase tracking-[0.18em] shadow-lg transition-all duration-300 backdrop-blur-md sm:text-sm",
+                                afterActive
+                                  ? "border-sky-100 bg-sky-600 text-white shadow-[0_0_0_2px_rgba(255,255,255,0.35),0_0_28px_rgba(14,165,233,0.55)]"
+                                  : "border-sky-300 bg-sky-100/90 text-sky-900"
+                              )}>
+                                After
+                              </span>
                               <p
                                 className={cn(
-                                  "mx-auto text-blue-50 whitespace-pre-wrap antialiased",
+                                  "mx-auto text-center text-sky-950 whitespace-pre-wrap antialiased",
                                   storyTextSettings.textClass
                                 )}
                                 style={sharedTextClampStyle}
                               >
                                 {afterText || "After story not available."}
                               </p>
-                              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-blue-950/95 via-sky-950/60 to-transparent" />
+                              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-sky-500/75 via-sky-300/35 to-transparent" />
                             </div>
                           }
                         />
-                        <div className="pointer-events-none absolute inset-0 rounded-2xl shadow-[inset_0_0_0_1px_rgba(148,163,184,0.18),inset_0_-90px_130px_rgba(2,6,23,0.5)]" />
-                        <div className="pointer-events-none absolute inset-0 rounded-2xl bg-[radial-gradient(140%_100%_at_50%_120%,rgba(2,6,23,0.72),transparent_60%)]" />
+                        <div className="pointer-events-none absolute inset-0 rounded-2xl shadow-[inset_0_0_0_1px_rgba(255,255,255,0.28),inset_0_-70px_100px_rgba(2,6,23,0.2)]" />
+                        <div className="pointer-events-none absolute inset-0 rounded-2xl bg-[radial-gradient(140%_100%_at_50%_120%,rgba(2,6,23,0.18),transparent_60%)]" />
                       </div>
                       <p className="text-center text-[11px] uppercase tracking-[0.18em] text-slate-400 mt-3">
                         Drag or Tap to Compare
@@ -197,11 +201,6 @@ export default function FeaturesGridSection() {
                     {story.school && (
                       <p className="text-blue-300 text-xs uppercase tracking-widest">
                         {story.school}
-                      </p>
-                    )}
-                    {!story.grade && !story.school && (
-                      <p className="text-[#F0B63F] text-xs uppercase tracking-widest">
-                        Student Story
                       </p>
                     )}
                     </div>

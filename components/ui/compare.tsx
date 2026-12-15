@@ -18,6 +18,8 @@ interface CompareProps {
   secondContentClassName?: string;
   initialSliderPercentage?: number;
   slideMode?: "hover" | "drag";
+  /** horizontal reveals left/right; vertical reveals top/bottom */
+  orientation?: "horizontal" | "vertical";
   showHandlebar?: boolean;
   mobileTapToggle?: boolean;
   centerSafeZonePx?: number;
@@ -37,6 +39,7 @@ export const Compare = ({
   secondContentClassName,
   initialSliderPercentage = 50,
   slideMode = "hover",
+  orientation = "horizontal",
   showHandlebar = true,
   mobileTapToggle = false,
   centerSafeZonePx = 24,
@@ -44,7 +47,7 @@ export const Compare = ({
   autoplay = false,
   autoplayDuration = 5000,
 }: CompareProps) => {
-  const [sliderXPercent, setSliderXPercent] = useState(initialSliderPercentage);
+  const [sliderPercent, setSliderPercent] = useState(initialSliderPercentage);
   const [isDragging, setIsDragging] = useState(false);
 
   const sliderRef = useRef<HTMLDivElement>(null);
@@ -83,7 +86,7 @@ export const Compare = ({
         (elapsedTime % (autoplayDuration * 2)) / autoplayDuration;
       const percentage = progress <= 1 ? progress * 100 : (2 - progress) * 100;
 
-      setSliderXPercent(percentage);
+      setSliderPercent(percentage);
       autoplayRef.current = setTimeout(animate, 16); // ~60fps
     };
 
@@ -104,11 +107,11 @@ export const Compare = ({
 
   useEffect(() => {
     if (!onProgressChange) return;
-    const roundedProgress = Math.round(sliderXPercent);
+    const roundedProgress = Math.round(sliderPercent);
     if (lastReportedProgressRef.current === roundedProgress) return;
     lastReportedProgressRef.current = roundedProgress;
     onProgressChange(roundedProgress);
-  }, [onProgressChange, sliderXPercent]);
+  }, [onProgressChange, sliderPercent]);
 
   function mouseEnterHandler() {
     setIsMouseOver(true);
@@ -118,7 +121,7 @@ export const Compare = ({
   function mouseLeaveHandler() {
     setIsMouseOver(false);
     if (slideMode === "hover") {
-      setSliderXPercent(initialSliderPercentage);
+      setSliderPercent(initialSliderPercentage);
     }
     if (slideMode === "drag") {
       setIsDragging(false);
@@ -131,7 +134,7 @@ export const Compare = ({
   }, []);
 
   const handleStart = useCallback(
-    (clientX: number) => {
+    () => {
       if (isTapToggleMode) return;
       if (slideMode === "drag") {
         dismissHint();
@@ -149,28 +152,29 @@ export const Compare = ({
   }, [slideMode, isTapToggleMode]);
 
   const handleMove = useCallback(
-    (clientX: number) => {
+    (clientX: number, clientY: number) => {
       if (isTapToggleMode) return;
       if (!sliderRef.current) return;
       if (slideMode === "hover" || (slideMode === "drag" && isDragging)) {
         const rect = sliderRef.current.getBoundingClientRect();
-        const x = clientX - rect.left;
-        const percent = (x / rect.width) * 100;
+        const position = orientation === "vertical" ? clientY - rect.top : clientX - rect.left;
+        const length = orientation === "vertical" ? rect.height : rect.width;
+        const percent = (position / length) * 100;
         requestAnimationFrame(() => {
-          setSliderXPercent(Math.max(0, Math.min(100, percent)));
+          setSliderPercent(Math.max(0, Math.min(100, percent)));
         });
       }
     },
-    [slideMode, isDragging, isTapToggleMode]
+    [slideMode, isDragging, isTapToggleMode, orientation]
   );
 
   const handleMouseDown = useCallback(
-    (e: React.MouseEvent) => handleStart(e.clientX),
+    () => handleStart(),
     [handleStart]
   );
   const handleMouseUp = useCallback(() => handleEnd(), [handleEnd]);
   const handleMouseMove = useCallback(
-    (e: React.MouseEvent) => handleMove(e.clientX),
+    (e: React.MouseEvent) => handleMove(e.clientX, e.clientY),
     [handleMove]
   );
 
@@ -181,7 +185,7 @@ export const Compare = ({
         return;
       }
       if (!autoplay) {
-        handleStart(e.touches[0].clientX);
+        handleStart();
       }
     },
     [handleStart, autoplay, dismissHint, isTapToggleMode]
@@ -190,7 +194,7 @@ export const Compare = ({
   const handleTapToggle = useCallback(() => {
     if (!isTapToggleMode) return;
     dismissHint();
-    setSliderXPercent((current) => (current > 50 ? 0 : 100));
+    setSliderPercent((current) => (current > 50 ? 0 : 100));
   }, [dismissHint, isTapToggleMode]);
 
   const handleTouchEnd = useCallback(() => {
@@ -207,7 +211,7 @@ export const Compare = ({
     (e: React.TouchEvent) => {
       if (isTapToggleMode) return;
       if (!autoplay) {
-        handleMove(e.touches[0].clientX);
+        handleMove(e.touches[0].clientX, e.touches[0].clientY);
       }
     },
     [handleMove, autoplay, isTapToggleMode]
@@ -219,7 +223,7 @@ export const Compare = ({
       className={cn("w-[400px] h-[400px] overflow-hidden", className)}
       style={{
         position: "relative",
-        cursor: isTapToggleMode ? "pointer" : slideMode === "drag" ? "grab" : "col-resize",
+        cursor: isTapToggleMode ? "pointer" : slideMode === "drag" ? "grab" : orientation === "vertical" ? "row-resize" : "col-resize",
       }}
       onMouseMove={handleMouseMove}
       onMouseLeave={mouseLeaveHandler}
@@ -233,27 +237,53 @@ export const Compare = ({
     >
       <AnimatePresence initial={false}>
         <motion.div
-          className="h-full w-[2px] absolute top-0 m-auto z-30 bg-gradient-to-b from-transparent from-[8%] to-[92%] via-indigo-400 to-transparent"
+          className={cn(
+            "absolute m-auto z-30",
+            orientation === "vertical"
+              ? "h-[2px] w-full left-0 bg-gradient-to-r from-transparent from-[8%] to-[92%] via-indigo-400 to-transparent"
+              : "h-full w-[2px] top-0 bg-gradient-to-b from-transparent from-[8%] to-[92%] via-indigo-400 to-transparent"
+          )}
           style={{
-            left: `${sliderXPercent}%`,
-            top: "0",
+            left: orientation === "vertical" ? "0" : `${sliderPercent}%`,
+            top: orientation === "vertical" ? `${sliderPercent}%` : "0",
             zIndex: 35,
           }}
           transition={{ duration: 0 }}
         >
           <div
-            className="pointer-events-none absolute inset-y-0"
+            className={cn(
+              "pointer-events-none absolute",
+              orientation === "vertical" ? "inset-x-0" : "inset-y-0"
+            )}
             style={{
-              width: `${centerSafeZonePx}px`,
-              left: `${-centerSafeZonePx / 2}px`,
-              background:
-                "linear-gradient(to right, rgba(2,6,23,0.58), rgba(2,6,23,0.3), rgba(2,6,23,0.58))",
+              width: orientation === "vertical" ? "100%" : `${centerSafeZonePx}px`,
+              height: orientation === "vertical" ? `${centerSafeZonePx}px` : "100%",
+              left: orientation === "vertical" ? "0" : `${-centerSafeZonePx / 2}px`,
+              top: orientation === "vertical" ? `${-centerSafeZonePx / 2}px` : "0",
+              background: orientation === "vertical"
+                ? "linear-gradient(to bottom, rgba(2,6,23,0.58), rgba(2,6,23,0.3), rgba(2,6,23,0.58))"
+                : "linear-gradient(to right, rgba(2,6,23,0.58), rgba(2,6,23,0.3), rgba(2,6,23,0.58))",
               backdropFilter: "blur(1px)",
             }}
           />
-          <div className="w-28 h-full [mask-image:radial-gradient(72px_at_left,white,transparent)] absolute top-1/2 -translate-y-1/2 left-0 bg-gradient-to-r from-indigo-400 via-transparent to-transparent z-20 opacity-48" />
-          <div className="w-10 h-2/5 [mask-image:radial-gradient(32px_at_left,white,transparent)] absolute top-1/2 -translate-y-1/2 left-0 bg-gradient-to-r from-cyan-300 via-transparent to-transparent z-10 opacity-90" />
-          <div className="w-8 h-3/5 top-1/2 -translate-y-1/2 absolute -right-8 [mask-image:radial-gradient(72px_at_left,white,transparent)]">
+          <div className={cn(
+            "absolute z-20 opacity-48",
+            orientation === "vertical"
+              ? "h-28 w-full [mask-image:radial-gradient(72px_at_top,white,transparent)] top-0 left-0 bg-gradient-to-b from-indigo-400 via-transparent to-transparent"
+              : "w-28 h-full [mask-image:radial-gradient(72px_at_left,white,transparent)] top-1/2 -translate-y-1/2 left-0 bg-gradient-to-r from-indigo-400 via-transparent to-transparent"
+          )} />
+          <div className={cn(
+            "absolute z-10 opacity-90",
+            orientation === "vertical"
+              ? "h-10 w-2/5 [mask-image:radial-gradient(32px_at_top,white,transparent)] top-0 left-1/2 -translate-x-1/2 bg-gradient-to-b from-cyan-300 via-transparent to-transparent"
+              : "w-10 h-2/5 [mask-image:radial-gradient(32px_at_left,white,transparent)] top-1/2 -translate-y-1/2 left-0 bg-gradient-to-r from-cyan-300 via-transparent to-transparent"
+          )} />
+          <div className={cn(
+            "absolute",
+            orientation === "vertical"
+              ? "h-8 w-3/5 left-1/2 -translate-x-1/2 -bottom-8 [mask-image:radial-gradient(72px_at_top,white,transparent)]"
+              : "w-8 h-3/5 top-1/2 -translate-y-1/2 -right-8 [mask-image:radial-gradient(72px_at_left,white,transparent)]"
+          )}>
             <MemoizedSparklesCore
               background="transparent"
               minSize={0.4}
@@ -264,15 +294,21 @@ export const Compare = ({
             />
           </div>
           {showHint && showHandlebar ? (
-            <div className="pointer-events-none absolute -top-11 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-indigo-300/60 bg-slate-900/90 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-indigo-100 shadow-lg animate-pulse">
+            <div className={cn(
+              "pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-indigo-300/60 bg-slate-900/90 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-indigo-100 shadow-lg animate-pulse",
+              orientation === "vertical" ? "top-3" : "-top-11"
+            )}>
               {isTapToggleMode ? "Tap to Compare" : "Drag"}
             </div>
           ) : null}
           {showHandlebar && (
-            <div className="h-11 w-11 rounded-full top-1/2 -translate-y-1/2 bg-gradient-to-b from-white to-slate-200 z-40 -right-[22px] absolute flex items-center justify-center shadow-[0_0_0_3px_rgba(129,140,248,0.35),0_12px_25px_rgba(15,23,42,0.55)] touch-manipulation">
-              <span className="absolute -left-3 text-[10px] text-indigo-200/90 select-none">‹</span>
-              <IconDotsVertical className="h-4 w-4 text-slate-800" />
-              <span className="absolute -right-3 text-[10px] text-indigo-200/90 select-none">›</span>
+            <div className={cn(
+              "h-11 w-11 rounded-full bg-gradient-to-b from-white to-slate-200 z-40 absolute flex items-center justify-center shadow-[0_0_0_3px_rgba(129,140,248,0.35),0_12px_25px_rgba(15,23,42,0.55)] touch-manipulation",
+              orientation === "vertical" ? "left-1/2 -translate-x-1/2 -bottom-[22px]" : "top-1/2 -translate-y-1/2 -right-[22px]"
+            )}>
+              <span className={cn("absolute text-[10px] text-indigo-200/90 select-none", orientation === "vertical" ? "-top-3" : "-left-3")}>{orientation === "vertical" ? "⌃" : "‹"}</span>
+              <IconDotsVertical className={cn("h-4 w-4 text-slate-800", orientation === "vertical" && "rotate-90")} />
+              <span className={cn("absolute text-[10px] text-indigo-200/90 select-none", orientation === "vertical" ? "-bottom-3" : "-right-3")}>{orientation === "vertical" ? "⌄" : "›"}</span>
             </div>
           )}
         </motion.div>
@@ -286,7 +322,9 @@ export const Compare = ({
                 firstContentClassName
               )}
               style={{
-                clipPath: `inset(0 ${100 - sliderXPercent}% 0 0)`,
+                clipPath: orientation === "vertical"
+                  ? `inset(0 0 ${100 - sliderPercent}% 0)`
+                  : `inset(0 ${100 - sliderPercent}% 0 0)`,
               }}
               transition={{ duration: 0 }}
             >
@@ -299,7 +337,9 @@ export const Compare = ({
                 firstImageClassName
               )}
               style={{
-                clipPath: `inset(0 ${100 - sliderXPercent}% 0 0)`,
+                clipPath: orientation === "vertical"
+                  ? `inset(0 0 ${100 - sliderPercent}% 0)`
+                  : `inset(0 ${100 - sliderPercent}% 0 0)`,
               }}
               transition={{ duration: 0 }}
             >
