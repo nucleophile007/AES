@@ -81,16 +81,29 @@ describe('/api/student/college-prep/dossier', () => {
     expect(prismaMocks.collegePrepDossier.upsert).not.toHaveBeenCalled();
   });
 
-  it('saves a Phase 2 section now that Phase 2 is on', async () => {
-    prismaMocks.collegePrepDossier.upsert.mockImplementation(async ({ create }) => ({ ...create, updatedAt: new Date(), phase1SubmittedAt: null }));
-    const response = await PUT(
-      jsonRequest('PUT', { section: 'collegePreferences', data: { schools: ['MIT', '', '', '', '', 'extra'], criteriaRanking: { majors: '1', cost: '9' } } }),
-    );
-    expect(response.status).toBe(200);
-    const saved = prismaMocks.collegePrepDossier.upsert.mock.calls[0][0].update.collegePreferences;
-    expect(saved.schools).toEqual(['MIT', '', '', '', '']);
-    expect(saved.criteriaRanking).toMatchObject({ majors: '1', cost: '' });
-    expect((await response.json()).phase2Enabled).toBe(true);
+  it('hides Phase 2 by default: rejects Phase 2 saves and reports it off', async () => {
+    delete process.env.DOSSIER_PHASE_2_ENABLED;
+    expect((await PUT(jsonRequest('PUT', { section: 'collegePreferences', data: {} }))).status).toBe(403);
+    expect(prismaMocks.collegePrepDossier.upsert).not.toHaveBeenCalled();
+    prismaMocks.collegePrepDossier.findUnique.mockResolvedValue(null);
+    expect((await (await GET(new NextRequest(URL))).json()).phase2Enabled).toBe(false);
+  });
+
+  it('saves a Phase 2 section when DOSSIER_PHASE_2_ENABLED=true', async () => {
+    process.env.DOSSIER_PHASE_2_ENABLED = 'true';
+    try {
+      prismaMocks.collegePrepDossier.upsert.mockImplementation(async ({ create }) => ({ ...create, updatedAt: new Date(), phase1SubmittedAt: null }));
+      const response = await PUT(
+        jsonRequest('PUT', { section: 'collegePreferences', data: { schools: ['MIT', '', '', '', '', 'extra'], criteriaRanking: { majors: '1', cost: '9' } } }),
+      );
+      expect(response.status).toBe(200);
+      const saved = prismaMocks.collegePrepDossier.upsert.mock.calls[0][0].update.collegePreferences;
+      expect(saved.schools).toEqual(['MIT', '', '', '', '']);
+      expect(saved.criteriaRanking).toMatchObject({ majors: '1', cost: '' });
+      expect((await response.json()).phase2Enabled).toBe(true);
+    } finally {
+      delete process.env.DOSSIER_PHASE_2_ENABLED;
+    }
   });
 
   it('saves one sanitized section for the logged-in student only', async () => {

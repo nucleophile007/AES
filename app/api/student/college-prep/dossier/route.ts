@@ -3,7 +3,7 @@ import type { Prisma } from '@/generated/prisma';
 import { getUserFromRequest, hasRole } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import {
-  DOSSIER_PHASE_2_ENABLED,
+  isDossierPhase2Enabled,
   editableDossierSections,
   getPhase1Progress,
   hasCollegePrepAccess,
@@ -67,7 +67,7 @@ function buildPayload(row: DossierRow | null, student: StudentInfo) {
     dossier: normalizeDossier(row),
     updatedAt: row ? row.updatedAt.toISOString() : null,
     phase1SubmittedAt: row?.phase1SubmittedAt ? row.phase1SubmittedAt.toISOString() : null,
-    phase2Enabled: DOSSIER_PHASE_2_ENABLED,
+    phase2Enabled: isDossierPhase2Enabled(),
     // Used by the form to prefill empty fields and to work out the current grade.
     student: {
       name: student.name,
