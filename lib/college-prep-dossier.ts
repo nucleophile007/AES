@@ -2,15 +2,22 @@
 // Shared by the student API route and the dashboard UI.
 //
 // Phase 1 (live): personal info, academic info, standardized tests, course rigor & progression.
-// Phase 2 (live, behind DOSSIER_PHASE_2_ENABLED): major & career, projects, extracurriculars,
+// Phase 2 (built, hidden until the DOSSIER_PHASE_2_ENABLED env var is "true"): major & career, projects, extracurriculars,
 // college preferences, counselor notes.
 
 export const COLLEGE_PREP_PROGRAM = 'College Prep';
 export const UACHIEVE_COLLEGE_PREP_PROGRAM = 'UACHIEVE College Prep';
 const COLLEGE_PREP_PROGRAM_NAMES = [COLLEGE_PREP_PROGRAM, UACHIEVE_COLLEGE_PREP_PROGRAM].map((program) => program.toLowerCase());
 
-/** Set to false to hide Steps 2–4 (Phase 2) again; the API then only accepts Phase 1 sections. */
-export const DOSSIER_PHASE_2_ENABLED = true;
+/**
+ * Phase 2 (Steps 2–4) stays hidden until Phase 1 has rolled out successfully.
+ * Turn it on without a code change by setting the server env var DOSSIER_PHASE_2_ENABLED=true
+ * (e.g. in Vercel → Settings → Environment Variables) and redeploying.
+ * While it is off, Steps 2–4 show as "Coming soon" and the API only accepts Phase 1 sections.
+ */
+export function isDossierPhase2Enabled(): boolean {
+  return process.env.DOSSIER_PHASE_2_ENABLED === 'true';
+}
 
 type EnrollmentLike = {
   program?: string | null;
@@ -259,7 +266,7 @@ export const DOSSIER_LIMITS = {
   activitiesPerCategory: 10,
 } as const;
 
-export function editableDossierSections(phase2Enabled = DOSSIER_PHASE_2_ENABLED): readonly DossierSectionKey[] {
+export function editableDossierSections(phase2Enabled = isDossierPhase2Enabled()): readonly DossierSectionKey[] {
   return phase2Enabled ? DOSSIER_SECTION_KEYS : PHASE_1_SECTIONS;
 }
 
