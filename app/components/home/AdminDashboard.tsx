@@ -1,5 +1,6 @@
 "use client";
 
+import { readApiJson } from "@/lib/api-response";
 import React, { useEffect, useState } from "react";
 
 interface Session {
@@ -21,7 +22,7 @@ export default function AdminDashboard() {
     setError("");
     try {
       const res = await fetch("/api/book-session");
-      const data = await res.json();
+      const data = await readApiJson(res);
       setSessions(data.sessions || []);
     } catch {
       setError("Failed to fetch sessions");

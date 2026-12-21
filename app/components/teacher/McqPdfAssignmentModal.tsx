@@ -1,5 +1,6 @@
 "use client";
 
+import { readApiJson } from "@/lib/api-response";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -633,7 +634,7 @@ export default function McqPdfAssignmentModal({
     if (!teacherEmail) return;
     try {
       const response = await fetch(`/api/teacher/mcq-tests?teacherEmail=${encodeURIComponent(teacherEmail)}`);
-      const data = await response.json();
+      const data = await readApiJson(response);
       const tests = Array.isArray(data.tests) ? data.tests : Array.isArray(data.templates) ? data.templates : [];
       if (response.ok) {
         setTemplates(tests as SavedTemplate[]);
@@ -1533,7 +1534,7 @@ export default function McqPdfAssignmentModal({
       }),
     });
 
-    const presignData = await presignResponse.json();
+    const presignData = await readApiJson(presignResponse);
     if (!presignResponse.ok || !presignData.success) {
       throw new Error(presignData.error || 'Failed to request upload URL');
     }
@@ -1596,7 +1597,7 @@ export default function McqPdfAssignmentModal({
         }),
       });
 
-      const data = await response.json();
+      const data = await readApiJson(response);
       if (!response.ok || !data.success) {
         throw new Error(data.error || `Failed to save ${assessmentNounLower}`);
       }

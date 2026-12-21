@@ -1,4 +1,5 @@
 "use client";
+import { readApiJson } from "@/lib/api-response";
 import { useEffect, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -10,7 +11,7 @@ type Item = { id: number; creationMode: 'STUDENT_ASSIGNED' | 'MENTOR_DIRECT'; te
 const HIDDEN_KEY = 'aes:parent:hidden-meeting-minutes';
 export default function ParentMeetingMinutes() {
   const [items, setItems] = useState<Item[]>([]); const [loading, setLoading] = useState(true); const [expanded, setExpanded] = useState<Set<number>>(new Set()); const [hidden, setHidden] = useState<Set<number>>(new Set());
-  useEffect(() => { try { setHidden(new Set(JSON.parse(localStorage.getItem(HIDDEN_KEY) || '[]'))); } catch { setHidden(new Set()); } void fetch('/api/parent/meeting-minutes').then(async (response) => ({ ok: response.ok, data: await response.json() })).then(({ ok, data }) => { if (ok) setItems(data.requests || []); }).finally(() => setLoading(false)); }, []);
+  useEffect(() => { try { setHidden(new Set(JSON.parse(localStorage.getItem(HIDDEN_KEY) || '[]'))); } catch { setHidden(new Set()); } void fetch('/api/parent/meeting-minutes').then(async (response) => ({ ok: response.ok, data: await readApiJson(response) })).then(({ ok, data }) => { if (ok) setItems(data.requests || []); }).finally(() => setLoading(false)); }, []);
   const hide = (id: number) => { const next = new Set(hidden); next.add(id); setHidden(next); localStorage.setItem(HIDDEN_KEY, JSON.stringify(Array.from(next))); }; const visible = items.filter((item) => !hidden.has(item.id));
   if (loading) {
     return (

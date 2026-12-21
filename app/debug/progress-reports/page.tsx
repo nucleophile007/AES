@@ -1,5 +1,6 @@
 "use client";
 
+import { readApiJson } from "@/lib/api-response";
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,7 @@ export default function ProgressReportDebug() {
     try {
       // Test the API endpoint
       const response = await fetch('/api/student/progress-report');
-      const data = await response.json();
+      const data = await readApiJson(response);
       
       console.log('API Response:', response.status, data);
       setApiResponse({
@@ -28,7 +29,7 @@ export default function ProgressReportDebug() {
       // Also get student info
       const studentRes = await fetch('/api/student/dashboard');
       if (studentRes.ok) {
-        const studentData = await studentRes.json();
+        const studentData = await readApiJson(studentRes);
         setStudentInfo(studentData.student);
       }
     } catch (err: any) {

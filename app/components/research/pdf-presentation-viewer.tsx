@@ -1,5 +1,6 @@
 "use client"
 
+import { readApiJson } from "@/lib/api-response";
 import { useEffect, useMemo, useState } from "react"
 import { FileText } from "lucide-react"
 
@@ -53,7 +54,7 @@ export function PdfPresentationViewer({
 
           if (!response.ok) {
             try {
-              const errorData = await response.json()
+              const errorData = await readApiJson(response)
               message = errorData?.error || message
             } catch {
               message = response.statusText || message

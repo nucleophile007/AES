@@ -1,3 +1,4 @@
+import { readApiJson } from "@/lib/api-response";
 import React, { useState, useEffect } from 'react';
 import { Calendar, momentLocalizer } from 'react-big-calendar';
 import moment from 'moment';
@@ -115,7 +116,7 @@ const StudentScheduleView: React.FC<StudentScheduleViewProps> = ({ studentEmail 
       const response = await fetch(`/api/student/schedule?studentEmail=${encodeURIComponent(studentEmail)}`);
       
       // Get response data first, so we can include error message if available
-      const data = await response.json();
+      const data = await readApiJson(response);
       
       if (!response.ok) {
         throw new Error(data.error || 'Failed to fetch schedule');

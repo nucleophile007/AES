@@ -1,4 +1,5 @@
 "use client";
+import { readApiJson } from "@/lib/api-response";
 import React from "react";
 import { motion } from "framer-motion";
 import useSWR from "swr";
@@ -21,7 +22,7 @@ interface Mentor {
   bio: string;
 }
 
-const fetcher = (url: string) => fetch(url).then((res) => res.json());
+const fetcher = (url: string) => fetch(url).then((res) => readApiJson(res));
 
 export default function FacultySection() {
   const { data, error, isLoading } = useSWR('/api/mentors', fetcher, {

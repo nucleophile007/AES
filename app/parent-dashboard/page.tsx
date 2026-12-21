@@ -1,5 +1,6 @@
 "use client";
 
+import { readApiJson } from "@/lib/api-response";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { useRequireAuth } from "../../contexts/AuthContext";
@@ -400,7 +401,7 @@ export default function ParentDashboard() {
       const response = await fetch("/api/parent/student-progress", {
         credentials: "include",
       });
-      const data = await response.json();
+      const data = await readApiJson(response);
 
       if (data.success) {
         setProgress(data.progress);
@@ -425,7 +426,7 @@ export default function ParentDashboard() {
     for (const student of authUser.students) {
       try {
         const res = await fetch(`/api/parent/progress-report?studentId=${student.id}`);
-        const data = await res.json();
+        const data = await readApiJson(res);
         if (data.success) {
           allReports.push(...data.reports);
         }
@@ -444,7 +445,7 @@ export default function ParentDashboard() {
       const response = await fetch("/api/parent/mcq-report", {
         credentials: "include",
       });
-      const data = await response.json();
+      const data = await readApiJson(response);
 
       if (data.success) {
         setDiagnosticReports(data.reports || []);
@@ -464,7 +465,7 @@ export default function ParentDashboard() {
       const response = await fetch("/api/parent/students", {
         credentials: "include",
       });
-      const data = await response.json();
+      const data = await readApiJson(response);
 
       if (data.success && data.students) {
         setProfileStudents(data.students);
@@ -498,7 +499,7 @@ export default function ParentDashboard() {
       const response = await fetch("/api/availability?program=Parent%20Meet", {
         credentials: "include",
       });
-      const data = await response.json();
+      const data = await readApiJson(response);
 
       if (data.success) {
         const availabilityMap: Record<string, string[]> = {};
@@ -532,7 +533,7 @@ export default function ParentDashboard() {
         throw new Error("Failed to fetch mentors");
       }
 
-      const data = await response.json();
+      const data = await readApiJson(response);
       if (data.success && data.mentors) {
         const mentorContacts: ParentChatContact[] = data.mentors.map((mentor: any) => ({
           id: mentor.id,
@@ -614,7 +615,7 @@ export default function ParentDashboard() {
         throw new Error("Failed to fetch messages");
       }
 
-      const data = await response.json();
+      const data = await readApiJson(response);
       if (data.success && data.messages) {
         const formattedMessages: ParentChatMessage[] = data.messages.map((msg: any) => ({
           id: msg.id,
@@ -783,7 +784,7 @@ export default function ParentDashboard() {
         }),
       });
 
-      const data = await response.json();
+      const data = await readApiJson(response);
 
       if (!response.ok || !data.success) {
         throw new Error(data.error || "Failed to send message");
@@ -839,7 +840,7 @@ export default function ParentDashboard() {
         throw new Error("Failed to upload receipt file");
       }
 
-      const uploadData = await uploadRes.json();
+      const uploadData = await readApiJson(uploadRes);
       const receiptUrl = uploadData.url;
 
       const receiptData = {
@@ -859,7 +860,7 @@ export default function ParentDashboard() {
         body: JSON.stringify(receiptData),
       });
 
-      const data = await res.json();
+      const data = await readApiJson(res);
 
       if (res.ok && data.success) {
         setTransactionAmount("");
@@ -1714,7 +1715,7 @@ export default function ParentDashboard() {
                                   }),
                                 });
 
-                                const data = await response.json();
+                                const data = await readApiJson(response);
 
                                 if (data.success) {
                                   console.log('✅ Admin Meet booking successful:', data.bookingId);

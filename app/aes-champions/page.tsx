@@ -1,4 +1,5 @@
 "use client";
+import { readApiJson } from "@/lib/api-response";
 import React from "react";
 import { motion } from "framer-motion";
 import { Badge } from "@/components/ui/badge";
@@ -224,7 +225,7 @@ function TestimonialsSection() {
     const fetchTestimonials = async () => {
       try {
         const response = await fetch("/api/testimonials")
-        const data = await response.json()
+        const data = await readApiJson(response)
         
         if (data.success && data.testimonials && data.testimonials.length > 0) {
           // Filter testimonials for "AES CHAMPIONS Competitions"

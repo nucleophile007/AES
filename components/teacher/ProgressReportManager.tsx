@@ -1,5 +1,6 @@
 "use client";
 
+import { readApiJson } from "@/lib/api-response";
 import React, { useEffect, useRef, useState } from "react";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -94,7 +95,7 @@ export default function ProgressReportManager({ teacherEmail }: ProgressReportMa
     setFillingFromTasks(true);
     try {
       const res = await fetch(`/api/teacher/tasks/summary?studentId=${formData.studentId}&days=30`, { credentials: "include" });
-      const data = await res.json();
+      const data = await readApiJson(res);
       if (!res.ok || !data.success) throw new Error(data.error || "Could not load tasks");
       if (!data.counts.completed && !data.counts.open) {
         toast({ title: "No tasks found", description: "This student has no tasks from you in the last 30 days." });
@@ -194,14 +195,14 @@ export default function ProgressReportManager({ teacherEmail }: ProgressReportMa
       // Fetch progress reports
       const reportsRes = await fetch('/api/teacher/progress-report');
       if (reportsRes.ok) {
-        const reportsData = await reportsRes.json();
+        const reportsData = await readApiJson(reportsRes);
         setReports(reportsData.reports || []);
       }
 
       // Fetch students
       const studentsRes = await fetch(`/api/teacher/students?teacherEmail=${encodeURIComponent(teacherEmail)}`);
       if (studentsRes.ok) {
-        const studentsData = await studentsRes.json();
+        const studentsData = await readApiJson(studentsRes);
         const normalizedStudents: Student[] = (studentsData.students || []).map((s: any) => ({
           id: s.id,
           name: s.name,
@@ -346,7 +347,7 @@ export default function ProgressReportManager({ teacherEmail }: ProgressReportMa
         resetForm();
         fetchData();
       } else {
-        const error = await response.json();
+        const error = await readApiJson(response);
         throw new Error(error.message || 'Failed to create report');
       }
     } catch (error: any) {
@@ -392,7 +393,7 @@ export default function ProgressReportManager({ teacherEmail }: ProgressReportMa
         resetForm();
         fetchData();
       } else {
-        const error = await response.json();
+        const error = await readApiJson(response);
         throw new Error(error.message || 'Failed to update report');
       }
     } catch (error: any) {

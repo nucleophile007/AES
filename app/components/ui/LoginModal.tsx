@@ -1,4 +1,5 @@
 "use client";
+import { readApiJson } from "@/lib/api-response";
 import React, { useEffect, useState } from "react";
 import { useAuth } from "../../../contexts/AuthContext";
 import { toast } from "sonner";
@@ -56,7 +57,7 @@ export function LoginModal({ children }: LoginModalProps) {
       const response = await fetch("/api/auth/me", {
         credentials: "include",
       });
-      const data = await response.json().catch(() => ({}));
+      const data = await readApiJson(response).catch(() => ({}));
 
       if (response.ok && data?.success && data?.user?.role) {
         window.location.href = getDashboardPath(data.user.role);
@@ -94,7 +95,7 @@ export function LoginModal({ children }: LoginModalProps) {
         body: JSON.stringify({ email }),
       });
 
-      const data = await res.json().catch(() => ({}));
+      const data = await readApiJson(res).catch(() => ({}));
 
       if (!res.ok || data?.success === false) {
         toast.error(data?.error || "Reset email not sent");

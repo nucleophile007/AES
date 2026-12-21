@@ -1,4 +1,5 @@
 "use client";
+import { readApiJson } from "@/lib/api-response";
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
@@ -15,9 +16,9 @@ export default function StudentMeetingMinutes() {
   const { toast } = useToast();
   const [items, setItems] = useState<Item[]>([]); const [drafts, setDrafts] = useState<Record<number, string>>({});
   const [expanded, setExpanded] = useState<Set<number>>(new Set()); const [hidden, setHidden] = useState<Set<number>>(new Set()); const [loading, setLoading] = useState(true);
-  const load = useCallback(async () => { setLoading(true); const response = await fetch('/api/student/meeting-minutes'); const data = await response.json(); if (response.ok) { setItems(data.requests || []); setDrafts(Object.fromEntries((data.requests || []).map((item: Item) => [item.id, item.studentMinutes || localStorage.getItem(`aes:meeting-minutes:${item.id}`) || '']))); } setLoading(false); }, []);
+  const load = useCallback(async () => { setLoading(true); const response = await fetch('/api/student/meeting-minutes'); const data = await readApiJson(response); if (response.ok) { setItems(data.requests || []); setDrafts(Object.fromEntries((data.requests || []).map((item: Item) => [item.id, item.studentMinutes || localStorage.getItem(`aes:meeting-minutes:${item.id}`) || '']))); } setLoading(false); }, []);
   useEffect(() => { try { setHidden(new Set(JSON.parse(localStorage.getItem(HIDDEN_KEY) || '[]'))); } catch { setHidden(new Set()); } void load(); }, [load]);
-  const submit = async (id: number) => { const response = await fetch(`/api/student/meeting-minutes/${id}/submit`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ studentMinutes: drafts[id] }) }); const data = await response.json(); if (!response.ok) return toast({ variant: 'destructive', title: 'Submission failed', description: data.error }); localStorage.removeItem(`aes:meeting-minutes:${id}`); toast({ title: 'Meeting minutes submitted', description: 'Your submission is locked and awaiting tutor approval.' }); await load(); };
+  const submit = async (id: number) => { const response = await fetch(`/api/student/meeting-minutes/${id}/submit`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ studentMinutes: drafts[id] }) }); const data = await readApiJson(response); if (!response.ok) return toast({ variant: 'destructive', title: 'Submission failed', description: data.error }); localStorage.removeItem(`aes:meeting-minutes:${id}`); toast({ title: 'Meeting minutes submitted', description: 'Your submission is locked and awaiting tutor approval.' }); await load(); };
   const hide = (id: number) => { const next = new Set(hidden); next.add(id); setHidden(next); localStorage.setItem(HIDDEN_KEY, JSON.stringify(Array.from(next))); };
   const visible = items.filter((item) => !hidden.has(item.id));
   if (loading) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { readApiJson } from "@/lib/api-response";
 import React, { useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import Header from "@/components/home/Header";
@@ -117,7 +118,7 @@ export default function ContactPage() {
         body: JSON.stringify(parsed.data),
       });
 
-      const data = await response.json().catch(() => ({}));
+      const data = await readApiJson(response).catch(() => ({}));
 
       if (!response.ok) {
         const apiFieldErrors = (data?.issues?.fieldErrors ?? {}) as Record<

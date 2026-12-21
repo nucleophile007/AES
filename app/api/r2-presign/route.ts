@@ -51,7 +51,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, url: presignedUrl, key, publicUrl });
   } catch (error) {
     console.error('Presign failed:', error);
-    return NextResponse.json({ success: false, error: error instanceof Error ? error.message : 'Presign failed' }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: 'We could not prepare the upload. Please try again in a moment.' },
+      { status: 500 }
+    );
   }
 }
 

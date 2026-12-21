@@ -1,5 +1,6 @@
 "use client";
 
+import { readApiJson } from "@/lib/api-response";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { usePathname, useRouter } from "next/navigation";
@@ -84,6 +85,7 @@ import StudentScheduleView from "@/components/student/StudentScheduleView";
 import StudentMentorCalendar from "@/components/calendar/StudentMentorCalendar";
 import StudentMeetingMinutes from "@/components/student/StudentMeetingMinutes";
 import CollegePrepDossier from "@/components/student/CollegePrepDossier";
+import UachieveStudentPrototype from "@/components/student/UachieveStudentPrototype";
 import { hasCollegePrepAccess } from "@/lib/college-prep-dossier";
 import StudentTaskManager from "@/components/student/StudentTaskManager";
 import ProgressReportList from "@/components/common/ProgressReportList";
@@ -712,7 +714,8 @@ type StudentDashboardTab =
   | "resources"
   | "messages"
   | "meeting-minutes"
-  | "dossier";
+  | "dossier"
+  | "uachieve";
 
 const createStudentTabLoadingState = (): Record<StudentDashboardTab, boolean> => ({
   overview: false,
@@ -727,6 +730,7 @@ const createStudentTabLoadingState = (): Record<StudentDashboardTab, boolean> =>
   messages: false,
   "meeting-minutes": false,
   dossier: false,
+  uachieve: false,
 });
 
 const createStudentTabReadyState = (): Record<StudentDashboardTab, boolean> => ({
@@ -742,6 +746,7 @@ const createStudentTabReadyState = (): Record<StudentDashboardTab, boolean> => (
   messages: false,
   "meeting-minutes": false,
   dossier: false,
+  uachieve: false,
 });
 
 export default function StudentDashboard() {
@@ -822,7 +827,7 @@ export default function StudentDashboard() {
       const response = await fetch(`/api/student/dashboard?studentEmail=${encodeURIComponent(studentEmail)}`, {
         signal: controller.signal,
       });
-      const data = await response.json();
+      const data = await readApiJson(response);
 
       if (!response.ok) {
         throw new Error(data.error || 'Failed to fetch student data');
@@ -837,7 +842,7 @@ export default function StudentDashboard() {
         const scheduleResponse = await fetch(`/api/student/schedule?studentEmail=${encodeURIComponent(studentEmail)}`, {
           signal: controller.signal,
         });
-        const scheduleData = await scheduleResponse.json();
+        const scheduleData = await readApiJson(scheduleResponse);
         if (scheduleResponse.ok && scheduleData.success && Array.isArray(scheduleData.schedules)) {
           setScheduleEvents(scheduleData.schedules);
         } else {
@@ -860,7 +865,7 @@ export default function StudentDashboard() {
       // Fetch progress reports
       try {
         const reportsResponse = await fetch('/api/student/progress-report');
-        const reportsData = await reportsResponse.json();
+        const reportsData = await readApiJson(reportsResponse);
         console.log('Progress Reports Response:', reportsResponse.ok, reportsData);
         if (reportsResponse.ok) {
           setProgressReports(reportsData.reports || []);
@@ -948,6 +953,7 @@ export default function StudentDashboard() {
       "messages",
       "meeting-minutes",
       "dossier",
+      "uachieve",
     ]);
     if (tab && allowedTabs.has(tab as StudentDashboardTab)) {
       setActiveTab(tab as StudentDashboardTab);
@@ -959,6 +965,12 @@ export default function StudentDashboard() {
   useEffect(() => {
     if (activeTab !== "dossier" || !student) return;
     if (!hasCollegePrepAccess(student.enrollments)) setActiveTab("overview");
+  }, [activeTab, student]);
+
+  useEffect(() => {
+    if (activeTab !== "uachieve" || !student) return;
+    const isUachieveStudent = student.enrollments.some((enrollment) => enrollment.program.toLowerCase().includes("uachieve"));
+    if (process.env.NODE_ENV === "production" || !isUachieveStudent) setActiveTab("overview");
   }, [activeTab, student]);
 
   useEffect(() => {
@@ -979,13 +991,13 @@ export default function StudentDashboard() {
     try {
       if (tab === "schedule") {
         const scheduleResponse = await fetch(`/api/student/schedule?studentEmail=${encodeURIComponent(studentEmail)}`);
-        const scheduleData = await scheduleResponse.json();
+        const scheduleData = await readApiJson(scheduleResponse);
         if (scheduleResponse.ok && scheduleData.success && Array.isArray(scheduleData.schedules)) {
           setScheduleEvents(scheduleData.schedules);
         }
       } else if (tab === "free-slot") {
         const response = await fetch('/api/student/mentor-slots');
-        const data = await response.json();
+        const data = await readApiJson(response);
         if (!response.ok) throw new Error(data.error || 'Failed to load mentor availability');
       } else if (tab === "resources") {
         await Promise.all([
@@ -1201,7 +1213,7 @@ export default function StudentDashboard() {
             body: formData,
           });
 
-          const uploadData = await uploadResponse.json();
+          const uploadData = await readApiJson(uploadResponse);
 
           console.log('Upload response:', uploadData);
 
@@ -1248,7 +1260,7 @@ export default function StudentDashboard() {
         body: JSON.stringify(requestBody),
       });
 
-      const submissionData = await submissionResponse.json();
+      const submissionData = await readApiJson(submissionResponse);
 
       if (submissionData.success) {
         if (isResubmitting) {
@@ -1302,6 +1314,7 @@ export default function StudentDashboard() {
   };
 
   const isCollegePrepStudent = hasCollegePrepAccess(student?.enrollments);
+  const isUachieveStudent = student?.enrollments.some((enrollment) => enrollment.program.toLowerCase().includes("uachieve")) ?? false;
 
   const sidebarItems = [
     {
@@ -1326,6 +1339,17 @@ export default function StudentDashboard() {
             icon: GraduationCap,
             isActive: activeTab === "dossier",
             onClick: () => setActiveTab("dossier"),
+          },
+        ]
+      : []),
+    ...(process.env.NODE_ENV !== "production" && isUachieveStudent
+      ? [
+          {
+            title: "UACHIEVE",
+            url: "#",
+            icon: GraduationCap,
+            isActive: activeTab === "uachieve",
+            onClick: () => setActiveTab("uachieve"),
           },
         ]
       : []),
@@ -1909,7 +1933,7 @@ export default function StudentDashboard() {
         body: JSON.stringify(payload),
       });
 
-      const result = await response.json();
+      const result = await readApiJson(response);
       if (!result.success) {
         throw new Error(result.error || "Unable to submit MCQ + PDF attempt.");
       }
@@ -1998,6 +2022,11 @@ export default function StudentDashboard() {
     dossier: {
       title: "College Dossier",
       description: "Your College Prep questionnaire: academics, tests, courses, activities and college preferences.",
+      icon: GraduationCap,
+    },
+    uachieve: {
+      title: "UACHIEVE",
+      description: "Development prototype for your UACHIEVE dossier, checklist, and university planning.",
       icon: GraduationCap,
     },
   };
@@ -3323,6 +3352,8 @@ export default function StudentDashboard() {
                 {activeTab === "meeting-minutes" && <StudentMeetingMinutes />}
 
                 {activeTab === "dossier" && isCollegePrepStudent && <CollegePrepDossier />}
+
+                {activeTab === "uachieve" && isUachieveStudent && <UachieveStudentPrototype />}
 
                 {activeTab === "progress" && (
                   <div className="space-y-4 sm:space-y-6">

@@ -1,5 +1,6 @@
 "use client"
 
+import { readApiJson } from "@/lib/api-response";
 import * as React from "react"
 import Image from "next/image"
 import { Star } from "lucide-react"
@@ -62,7 +63,7 @@ const TestimonialSkeleton = () => (
 /* Helpers */
 /* ------------------------------------------------------------------ */
 
-const fetcher = (url: string) => fetch(url).then((res) => res.json())
+const fetcher = (url: string) => fetch(url).then((res) => readApiJson(res))
 
 /* ------------------------------------------------------------------ */
 /* Component */
@@ -353,7 +354,7 @@ export default function ParentTestimonialCarousel() {
 //   rating: db.rating,
 // })
 
-// const fetcher = (url: string) => fetch(url).then((res) => res.json())
+// const fetcher = (url: string) => fetch(url).then((res) => readApiJson(res))
 
 // /* ------------------------------------------------------------------ */
 // /* Component */

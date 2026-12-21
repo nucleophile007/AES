@@ -1,5 +1,6 @@
 "use client"
 
+import { readApiJson } from "@/lib/api-response";
 import React, { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { Calendar, Clock, User, CheckCircle, ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react'
@@ -239,7 +240,7 @@ export default function BookSessionPage() {
     setIsLoadingAvailability(true)
     try {
       const response = await fetch('/api/availability')
-      const data = await response.json()
+      const data = await readApiJson(response)
       
       if (data.success) {
         // Transform API data into the format expected by the calendar
@@ -335,7 +336,7 @@ export default function BookSessionPage() {
         }),
       })
 
-      const result = await response.json()
+      const result = await readApiJson(response)
 
       if (response.ok && result.success) {
         console.log('✅ Registration successful! Booking ID:', result.bookingId)

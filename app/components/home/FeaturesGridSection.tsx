@@ -1,5 +1,6 @@
 "use client";
 
+import { readApiJson } from "@/lib/api-response";
 import React from "react";
 import { Badge } from "@/components/ui/badge";
 import { Compare } from "@/components/ui/compare";
@@ -10,7 +11,7 @@ import ParentTestimonialCoverflow from "@/components/home/ParentTestimonialCover
 /* ---------------- Fetcher ---------------- */
 
 const fetcher = (url: string) =>
-  fetch(url).then((res) => res.json());
+  fetch(url).then((res) => readApiJson(res));
 
 /* ---------------- Component ---------------- */
 

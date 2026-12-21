@@ -1,5 +1,6 @@
 "use client";
 
+import { readApiJson } from "@/lib/api-response";
 import React, { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import PremiumMcqReport from "@/components/common/PremiumMcqReport";
@@ -78,7 +79,7 @@ export default function StudentReportPdfPage() {
         setLoading(true);
         setError(null);
         const response = await fetch(`/api/student/submissions?submissionId=${submissionId}`);
-        const data = await response.json() as SubmissionResponse;
+        const data = await readApiJson(response) as SubmissionResponse;
 
         if (!response.ok || !data.success || !data.submission) {
           throw new Error(data.error || "Unable to load report");

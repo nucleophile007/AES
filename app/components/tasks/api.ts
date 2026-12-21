@@ -1,3 +1,4 @@
+import { readApiJson } from "@/lib/api-response";
 /** Small fetch wrapper: returns parsed JSON and throws with the server's error message. */
 export async function taskApi<T = any>(url: string, init?: RequestInit & { json?: unknown }): Promise<T> {
   const { json, ...rest } = init ?? {};
@@ -9,7 +10,7 @@ export async function taskApi<T = any>(url: string, init?: RequestInit & { json?
   });
   let data: any = null;
   try {
-    data = await res.json();
+    data = await readApiJson(res);
   } catch {
     // non-JSON response
   }

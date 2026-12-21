@@ -1,5 +1,6 @@
 "use client";
 
+import { readApiJson } from "@/lib/api-response";
 import React, { useState, useEffect } from 'react';
 import { Calendar, momentLocalizer } from 'react-big-calendar';
 import moment from 'moment';
@@ -63,7 +64,7 @@ const ParentScheduleView: React.FC<ParentScheduleViewProps> = ({ parentEmail }) 
     try {
       setLoading(true);
       const response = await fetch(`/api/parent/calender`, { credentials: "include" });
-      const data = await response.json();
+      const data = await readApiJson(response);
 
       if (!response.ok || !data.success) {
         throw new Error(data.error || "Failed to fetch schedule");

@@ -1,5 +1,6 @@
 "use client";
 
+import { readApiJson } from "@/lib/api-response";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -711,7 +712,7 @@ export default function AssignmentManager({ teacherEmail, assignments, onAssignm
     const fetchStudents = async () => {
       try {
         const response = await fetch(`/api/teacher/students?teacherEmail=${encodeURIComponent(teacherEmail)}`);
-        const data = await response.json();
+        const data = await readApiJson(response);
 
         if (response.ok && data.students) {
           // Normalize students to use their main program for assignments
@@ -758,7 +759,7 @@ export default function AssignmentManager({ teacherEmail, assignments, onAssignm
     if (!teacherEmail) return;
     try {
       const response = await fetch(`/api/teacher/mcq-tests?teacherEmail=${encodeURIComponent(teacherEmail)}`);
-      const data = await response.json();
+      const data = await readApiJson(response);
       const tests = Array.isArray(data.tests) ? data.tests : Array.isArray(data.templates) ? data.templates : [];
       if (response.ok && tests.length > 0) {
         const templates = tests.map((template: any) => ({
@@ -799,7 +800,7 @@ export default function AssignmentManager({ teacherEmail, assignments, onAssignm
         `/api/teacher/mcq-tests?id=${templateId}`,
         { method: "DELETE" }
       );
-      const data = await response.json().catch(() => ({}));
+      const data = await readApiJson(response).catch(() => ({}));
       if (!response.ok || !data.success) {
         throw new Error(data.error || "Failed to delete test");
       }
@@ -829,7 +830,7 @@ export default function AssignmentManager({ teacherEmail, assignments, onAssignm
     const fetchGroups = async () => {
       try {
         const response = await fetch(`/api/teacher/student-groups?teacherEmail=${encodeURIComponent(teacherEmail)}`);
-        const data = await response.json();
+        const data = await readApiJson(response);
         if (response.ok && data.groups) {
           setStudentGroups(data.groups);
           setGroupLoadError(null);
@@ -1104,7 +1105,7 @@ export default function AssignmentManager({ teacherEmail, assignments, onAssignm
         })
       });
 
-      const presignData = await presignResponse.json();
+      const presignData = await readApiJson(presignResponse);
       if (!presignResponse.ok || !presignData.success) {
         throw new Error(presignData.error || 'Failed to request upload URL');
       }
@@ -1267,7 +1268,7 @@ export default function AssignmentManager({ teacherEmail, assignments, onAssignm
         body: JSON.stringify(requestData),
       });
 
-      const data = await response.json().catch(() => ({}));
+      const data = await readApiJson(response).catch(() => ({}));
 
       if (!response.ok) {
         const debugReason = data?.debug?.reason ? ` (${data.debug.reason})` : '';
@@ -1343,7 +1344,7 @@ export default function AssignmentManager({ teacherEmail, assignments, onAssignm
         const response = await fetch(`/api/teacher/assignments?id=${assignmentId}&teacherEmail=${encodeURIComponent(teacherEmail)}`, {
           method: 'DELETE',
         });
-        const data = await response.json();
+        const data = await readApiJson(response);
         if (!response.ok) {
           throw new Error(data.error || 'Failed to delete assignment');
         }
