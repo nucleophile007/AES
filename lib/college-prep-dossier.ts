@@ -5,6 +5,8 @@
 // Phase 2 (built, hidden until the DOSSIER_PHASE_2_ENABLED env var is "true"): major & career, projects, extracurriculars,
 // college preferences, counselor notes.
 
+import { DEFAULT_COUNTRY_CODE, normalizeCountryCode } from "@/lib/countries";
+
 export const COLLEGE_PREP_PROGRAM = 'College Prep';
 export const UACHIEVE_COLLEGE_PREP_PROGRAM = 'UACHIEVE College Prep';
 const COLLEGE_PREP_PROGRAM_NAMES = [COLLEGE_PREP_PROGRAM, UACHIEVE_COLLEGE_PREP_PROGRAM].map((program) => program.toLowerCase());
@@ -93,6 +95,7 @@ export type DossierPersonal = {
   contactNumber: string;
   city: string;
   state: string;
+  country: string;
 };
 
 export type GpaEntry = { value: string; scale: GpaScale | '' };
@@ -279,7 +282,7 @@ const emptyYear = (): GradeYearRecord => ({ courses: [], gpaUnweighted: '', gpaW
 
 export function createEmptyDossier(): CollegePrepDossierData {
   return {
-    personal: { firstName: '', lastName: '', gender: '', dateOfBirth: '', contactNumber: '', city: '', state: '' },
+    personal: { firstName: '', lastName: '', gender: '', dateOfBirth: '', contactNumber: '', city: '', state: '', country: DEFAULT_COUNTRY_CODE },
     academics: {
       highSchoolName: '',
       schoolDistrict: '',
@@ -472,6 +475,7 @@ const sanitizers: Sanitizers = {
       contactNumber: str(r.contactNumber, 30).replace(/[^\d+()\-.\s]/g, ''),
       city: str(r.city, 100),
       state: str(r.state, 100),
+      country: normalizeCountryCode(r.country),
     };
   },
   academics: (value) => {
@@ -686,6 +690,7 @@ export function getMissingFields(dossier: CollegePrepDossierData, section: Dossi
       ['contactNumber', 'Contact number'],
       ['city', 'City'],
       ['state', 'State'],
+      ['country', 'Country'],
     ];
     for (const [key, label] of required) if (!filled(p[key])) missing.push(label);
   } else if (section === 'academics') {

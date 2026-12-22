@@ -9,6 +9,7 @@ import ParentTestimonialCoverflow from "@/components/home/ParentTestimonialCover
 
 interface StudentStory {
   id: number;
+  title: string | null;
   studentName: string | null;
   before: string;
   after: string;
@@ -43,22 +44,29 @@ function StudentStoryCard({
   total: number;
 }) {
   const studentName = story.studentName?.trim() || "AES Student";
+  const storyTitle = story.title?.trim();
   const details = [story.grade, story.school].filter(Boolean).join(" · ");
 
   return (
     <div className="h-full rounded-[26px] bg-gradient-to-br from-[#F4BE4A]/35 via-slate-600/20 to-sky-400/30 p-px shadow-[0_22px_60px_rgba(2,6,23,0.5)]">
       <div className="relative flex h-full flex-col overflow-hidden rounded-[25px] border border-slate-700/70 bg-slate-800/95 p-3 sm:p-4">
         <div className="mb-3 flex items-center justify-between gap-3 px-1">
-          <div className="min-w-0">
-            <p className="text-[9px] font-semibold uppercase tracking-[0.22em] text-sky-300">Student journey</p>
-            <h3 className="truncate text-base font-semibold tracking-wide text-white sm:text-lg">A new chapter</h3>
-          </div>
+          <p className="text-[9px] font-semibold uppercase tracking-[0.22em] text-sky-300">Student journey</p>
           {total > 1 && (
             <span className="shrink-0 rounded-full border border-slate-600/80 bg-slate-900/60 px-2.5 py-1 text-[10px] font-semibold tabular-nums tracking-[0.16em] text-slate-300">
               {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
             </span>
           )}
         </div>
+
+        {storyTitle && (
+          <div className="mb-2 shrink-0 px-1">
+            <h3 className="line-clamp-2 text-lg font-bold leading-tight tracking-tight text-white sm:text-xl">
+              {storyTitle}
+            </h3>
+            <span className="mt-1.5 block h-0.5 w-10 rounded-full bg-sky-300" aria-hidden="true" />
+          </div>
+        )}
 
         <div className="flex min-h-0 flex-1 flex-col gap-2">
           <section className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-r-2xl border-l-[3px] border-amber-500 bg-gradient-to-br from-yellow-50 via-amber-100 to-yellow-200 px-4 py-3 text-amber-950 shadow-inner sm:px-5">

@@ -1325,7 +1325,7 @@ export default function StudentDashboard() {
     ...(isCollegePrepStudent
       ? [
           {
-            title: "College Dossier",
+            title: "UACHIEVE Dashboard",
             url: "#",
             icon: GraduationCap,
             isActive: activeTab === "dossier",
@@ -2000,7 +2000,7 @@ export default function StudentDashboard() {
       icon: FileText,
     },
     dossier: {
-      title: "College Dossier",
+      title: "UACHIEVE Dashboard",
       description: "Your College Prep questionnaire: academics, tests, courses, activities and college preferences.",
       icon: GraduationCap,
     },

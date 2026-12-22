@@ -23,6 +23,7 @@ export async function GET() {
       .slice(0, 4)
       .map((row) => ({
         id: row.id,
+        title: row.title?.trim() || null,
         studentName: row.studentName,
         before: row.beforeExpectations?.trim() || "",
         after: row.afterChanges?.trim() || "",

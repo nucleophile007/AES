@@ -1,6 +1,18 @@
 "use client";
 
-import { Info } from "lucide-react";
+import { useState } from "react";
+import { Check, ChevronsUpDown, Info } from "lucide-react";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
+import { COUNTRY_OPTIONS } from "@/lib/countries";
 import {
   ACT_SCORE_RANGE,
   AP_IB_MAX_SCORE,
@@ -28,7 +40,7 @@ import {
   getVisibleGradeLevels,
   validateGpaInput,
 } from "@/lib/college-prep-dossier";
-import { EditableTable, GpaField, SelectField, SubSection, TableColumn, TextField, newRowId, rangeError } from "./fields";
+import { EditableTable, FieldShell, GpaField, SelectField, SubSection, TableColumn, TextField, newRowId, rangeError } from "./fields";
 
 const todayIso = () => {
   const now = new Date();
@@ -112,7 +124,58 @@ export function PersonalForm({ value, onChange, email }: { value: DossierPersona
       <TextField id="personal-phone" label="Contact number" required type="tel" inputMode="tel" value={value.contactNumber} onChange={set("contactNumber")} maxLength={30} placeholder="e.g. (408) 555-0123" />
       <TextField id="personal-city" label="City" required value={value.city} onChange={set("city")} maxLength={100} />
       <TextField id="personal-state" label="State" required value={value.state} onChange={set("state")} maxLength={100} placeholder="e.g. California" />
+      <CountryField value={value.country} onChange={set("country")} />
     </div>
+  );
+}
+
+function CountryField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const selectedCountry = COUNTRY_OPTIONS.find((country) => country.code === value);
+
+  return (
+    <FieldShell id="personal-country" label="Country" required hint="Search by country name or code.">
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <button
+            id="personal-country"
+            type="button"
+            role="combobox"
+            aria-expanded={open}
+            aria-controls="personal-country-options"
+            className="flex h-9 w-full items-center justify-between rounded-md border border-slate-200 bg-white px-3 text-left text-sm text-slate-900 shadow-sm transition-colors hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
+          >
+            <span className="truncate">{selectedCountry?.name || "Select a country"}</span>
+            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] p-0">
+          <Command>
+            <CommandInput placeholder="Search countries..." aria-label="Search countries" />
+            <CommandList id="personal-country-options" className="max-h-64">
+              <CommandEmpty>No country found.</CommandEmpty>
+              <CommandGroup>
+                {COUNTRY_OPTIONS.map((country) => (
+                  <CommandItem
+                    key={country.code}
+                    value={country.name}
+                    keywords={country.code === "US" ? ["US", "USA", "America", "United States of America"] : [country.code]}
+                    onSelect={() => {
+                      onChange(country.code);
+                      setOpen(false);
+                    }}
+                  >
+                    <Check className={cn("mr-2 h-4 w-4", value === country.code ? "opacity-100" : "opacity-0")} aria-hidden="true" />
+                    <span className="min-w-0 flex-1 truncate">{country.name}</span>
+                    <span className="ml-3 text-xs text-slate-400">{country.code}</span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
+    </FieldShell>
   );
 }
 
