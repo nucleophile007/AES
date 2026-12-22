@@ -1,5 +1,7 @@
 "use client";
 
+import { readApiJson } from "@/lib/api-response";
+import { UPLOAD_SIZE_LIMIT_MESSAGE } from "@/shared/upload-limits";
 import React, { useEffect, useRef, useState } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -228,7 +230,7 @@ export default function ResourceLibrary({ studentEmail }: ResourceLibraryProps) 
       setLoading(true);
       setResourcesError(null);
       const response = await fetch(`/api/student/resources?studentEmail=${encodeURIComponent(studentEmail)}`);
-      const data = await response.json();
+      const data = await readApiJson(response);
       
       if (data.success) {
         setResources(data.resources);
@@ -289,7 +291,7 @@ export default function ResourceLibrary({ studentEmail }: ResourceLibraryProps) 
       
       // Fetch teachers
       const teachersResponse = await fetch(`/api/student/teachers?studentEmail=${encodeURIComponent(studentEmail)}`);
-      const teachersData = await teachersResponse.json();
+      const teachersData = await readApiJson(teachersResponse);
       
       if (teachersData.success) {
         setTeachers(teachersData.teachers);
@@ -299,7 +301,7 @@ export default function ResourceLibrary({ studentEmail }: ResourceLibraryProps) 
       
       // Fetch submissions
       const submissionsResponse = await fetch(`/api/student/submissions/resources?studentEmail=${encodeURIComponent(studentEmail)}`);
-      const submissionsData = await submissionsResponse.json();
+      const submissionsData = await readApiJson(submissionsResponse);
       
       if (submissionsData.success) {
         setSubmissions(submissionsData.submissions);
@@ -386,7 +388,9 @@ export default function ResourceLibrary({ studentEmail }: ResourceLibraryProps) 
             body: formData,
           });
           
-          const uploadData = await uploadResponse.json();
+          const uploadData = await readApiJson(uploadResponse, {
+            payloadTooLargeMessage: UPLOAD_SIZE_LIMIT_MESSAGE,
+          });
           
           if (uploadData.success) {
             fileUrl = uploadData.fileUrl;
@@ -418,7 +422,7 @@ export default function ResourceLibrary({ studentEmail }: ResourceLibraryProps) 
         }),
       });
       
-      const submissionData = await submissionResponse.json();
+      const submissionData = await readApiJson(submissionResponse);
       
       if (submissionData.success) {
         // Reset form

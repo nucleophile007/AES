@@ -1,3 +1,4 @@
+import { readApiJson } from "@/lib/api-response";
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Dialog,
@@ -115,7 +116,7 @@ export default function CustomChatDialog({
         : `/api/messages/student?studentId=${userId}&teacherId=${recipientId}`;
       
       const response = await fetch(endpoint);
-      const data = await response.json();
+      const data = await readApiJson(response);
       
       if (response.ok && data.success) {
         setMessages(data.messages);
@@ -181,7 +182,7 @@ export default function CustomChatDialog({
         }),
       });
       
-      const data = await response.json();
+      const data = await readApiJson(response);
       
       if (response.ok && data.success) {
         // Replace optimistic message with real one from server

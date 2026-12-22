@@ -1,5 +1,6 @@
 "use client";
 
+import { readApiJson } from "@/lib/api-response";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertCircle, ArrowLeft, Loader2 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -104,7 +105,7 @@ export default function CollegePrepDossier() {
     setLoadError(null);
     try {
       const response = await fetch("/api/student/college-prep/dossier", { cache: "no-store" });
-      const data = (await response.json()) as DossierResponse;
+      const data = (await readApiJson(response)) as DossierResponse;
       if (!response.ok) throw new Error(data.error || "Failed to load dossier");
       applyResponse(data);
     } catch (error) {
@@ -168,7 +169,7 @@ export default function CollegePrepDossier() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ section: editing, data: draft }),
       });
-      const data = (await response.json()) as DossierResponse;
+      const data = (await readApiJson(response)) as DossierResponse;
       if (!response.ok) throw new Error(data.error || "Failed to save");
       applyResponse(data);
       setDraft(data.dossier[editing]); // the server's cleaned version
@@ -188,7 +189,7 @@ export default function CollegePrepDossier() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "submit-phase-1" }),
       });
-      const data = (await response.json()) as DossierResponse;
+      const data = (await readApiJson(response)) as DossierResponse;
       if (!response.ok) throw new Error(data.error || "Failed to submit");
       applyResponse(data);
       toast({ title: "Step 1 submitted", description: "Your counseling team can now review your profile." });

@@ -1,5 +1,6 @@
 "use client";
 
+import { readApiJson } from "@/lib/api-response";
 import React, { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { usePathname, useRouter } from "next/navigation";
@@ -34,6 +35,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
+import { uploadFileToR2 } from "@/lib/r2-browser-upload";
 import AssignmentManager from "@/components/teacher/AssignmentManager";
 import SubmissionReviewer from "@/components/teacher/SubmissionReviewer";
 import CustomChatDialog from "../../components/CustomChatDialog";
@@ -393,7 +395,7 @@ export default function TeacherDashboard() {
       const response = await fetch(`/api/teacher/students?teacherEmail=${encodeURIComponent(teacherEmail)}`, {
         signal: controller.signal,
       });
-      const data = await response.json();
+      const data = await readApiJson(response);
 
       if (response.ok && data.teacher) {
         setTeacher(data.teacher);
@@ -440,7 +442,7 @@ export default function TeacherDashboard() {
     try {
       setStudentGroupsLoading(true);
       const response = await fetch(`/api/teacher/student-groups?teacherEmail=${encodeURIComponent(teacherEmail)}`);
-      const data = await response.json();
+      const data = await readApiJson(response);
 
       if (data.success) {
         setStudentGroups(data.groups || []);
@@ -503,7 +505,7 @@ export default function TeacherDashboard() {
           studentIds: groupStudentIds
         }),
       });
-      const data = await response.json();
+      const data = await readApiJson(response);
 
       if (!data.success) {
         throw new Error(data.error || "Failed to create group");
@@ -588,7 +590,7 @@ export default function TeacherDashboard() {
           studentIds: editGroupStudentIds
         }),
       });
-      const data = await response.json();
+      const data = await readApiJson(response);
 
       if (!data.success) {
         throw new Error(data.error || "Failed to update group");
@@ -624,7 +626,7 @@ export default function TeacherDashboard() {
         `/api/teacher/assignments?teacherEmail=${encodeURIComponent(teacherEmail)}&_=${Date.now()}`,
         { cache: "no-store" }
       );
-      const data = await response.json();
+      const data = await readApiJson(response);
 
       if (data.success) {
         setAssignments(data.assignments);
@@ -647,7 +649,7 @@ export default function TeacherDashboard() {
         `/api/teacher/resources?teacherEmail=${encodeURIComponent(teacherEmail)}&_=${Date.now()}`,
         { cache: "no-store" }
       );
-      const data = await response.json();
+      const data = await readApiJson(response);
       if (data.success) {
         setResources(data.resources || []);
       } else {
@@ -789,7 +791,7 @@ export default function TeacherDashboard() {
         `/api/teacher/resources?id=${resourceId}&teacherEmail=${encodeURIComponent(teacherEmail)}`,
         { method: "DELETE" }
       );
-      const data = await response.json();
+      const data = await readApiJson(response);
       if (!response.ok || !data.success) {
         throw new Error(data.error || "Failed to delete resource");
       }
@@ -906,25 +908,14 @@ export default function TeacherDashboard() {
           body: JSON.stringify(payload),
         });
 
-        const data = await createResponse.json();
+        const data = await readApiJson(createResponse);
         if (!data.success) throw new Error(data.error || "Failed to send resource");
         return data.resource;
       };
 
       for (const file of newResourceFiles) {
-        const formData = new FormData();
-        formData.append("file", file);
-        formData.append("type", newResource.type);
-        
-        const uploadResponse = await fetch("/api/teacher/upload-r2", {
-          method: "POST",
-          body: formData,
-        });
-
-        const uploadData = await uploadResponse.json();
-        if (!uploadData.success) throw new Error(uploadData.error || "Upload failed");
-        
-        const resObj = await createResourceRecord(uploadData.fileUrl, null, file);
+        const fileUrl = await uploadFileToR2(file, newResource.type);
+        const resObj = await createResourceRecord(fileUrl, null, file);
         if (resObj) allCreatedResources.push(resObj);
         successCount++;
       }
@@ -958,10 +949,10 @@ export default function TeacherDashboard() {
 
     } catch (error) {
       console.error('Resource send failed:', error);
-      const message = error instanceof Error ? error.message : "Upload failed";
+      const message = error instanceof Error ? error.message : "We couldn't send the resources. Please try again.";
       setResourceError(message);
-      toast({ variant: "destructive", title: "Failed", description: message });
-      showResourceSaveFeedback("error", "Failed to send resource");
+      toast({ variant: "destructive", title: "Couldn't send resources", description: message });
+      showResourceSaveFeedback("error", message);
     } finally {
       setSendingResource(false);
       sendResourceInFlightRef.current = false;
@@ -1017,16 +1008,7 @@ export default function TeacherDashboard() {
       let uploadedFileSize: number | null = null;
 
       if (editResourceFile) {
-        const formData = new FormData();
-        formData.append("file", editResourceFile);
-        formData.append("studentId", "0");
-        formData.append("assignmentId", editResource.assignmentId ? editResource.assignmentId.toString() : "0");
-        const uploadResponse = await fetch("/api/upload-r2", { method: "POST", body: formData });
-        const uploadData = await uploadResponse.json();
-        if (!uploadData.success) {
-          throw new Error(uploadData.error || "Upload failed");
-        }
-        uploadedFileUrl = uploadData.fileUrl;
+        uploadedFileUrl = await uploadFileToR2(editResourceFile, editResource.type);
         uploadedFileName = editResourceFile.name;
         uploadedFileSize = editResourceFile.size;
       }
@@ -1069,7 +1051,7 @@ export default function TeacherDashboard() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const data = await response.json();
+      const data = await readApiJson(response);
       if (!response.ok || !data.success) {
         throw new Error(data.error || "Failed to update resource");
       }
@@ -1111,7 +1093,7 @@ export default function TeacherDashboard() {
       setSubmissionsLoading(true);
       setSubmissionsError(null);
       const response = await fetch(`/api/teacher/submissions/resources?teacherEmail=${encodeURIComponent(teacherEmail)}`);
-      const data = await response.json();
+      const data = await readApiJson(response);
 
       if (data.success) {
         setStudentSubmissions(data.submissions);
@@ -1133,7 +1115,7 @@ export default function TeacherDashboard() {
     try {
       setLoadingParentConversations(true);
       const response = await fetch(`/api/teacher/conversations?teacherId=${teacher.id}`);
-      const data = await response.json();
+      const data = await readApiJson(response);
 
       if (data.success) {
         // Filter to only show parent conversations
@@ -1205,7 +1187,7 @@ export default function TeacherDashboard() {
         }),
       });
 
-      const data = await response.json();
+      const data = await readApiJson(response);
 
       if (data.success) {
         // Refresh submissions

@@ -1,5 +1,12 @@
 "use client";
 
+import { readApiJson } from "@/lib/api-response";
+import { uploadFileToR2 } from "@/lib/r2-browser-upload";
+import {
+  MAX_RESOURCE_UPLOAD_FILE_SIZE_BYTES,
+  MAX_RESOURCE_UPLOAD_FILE_SIZE_MB,
+  RESOURCE_UPLOAD_SIZE_LIMIT_MESSAGE,
+} from "@/shared/upload-limits";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -215,6 +222,7 @@ const AssignmentForm = ({
     if (!files || files.length === 0) return;
     const currentFiles = formData.resourceFiles || [];
     const nextFiles: File[] = [];
+    let selectionError: string | null = null;
     // validate extensions and sizes
     const existingSize = currentFiles.reduce((s, f) => s + (f.size || 0), 0);
     let runningSize = existingSize;
@@ -222,11 +230,16 @@ const AssignmentForm = ({
       const lower = file.name.toLowerCase();
       const ok = ALLOWED_EXTENSIONS.some((ext) => lower.endsWith(ext));
       if (!ok) {
-        setResourceError(`File type not allowed: ${file.name}`);
+        selectionError = `File type not allowed: ${file.name}`;
+        continue;
+      }
+      if (file.size > MAX_RESOURCE_UPLOAD_FILE_SIZE_BYTES) {
+        const fileSizeMb = (file.size / (1024 * 1024)).toFixed(1);
+        selectionError = `${file.name} is ${fileSizeMb} MB. ${RESOURCE_UPLOAD_SIZE_LIMIT_MESSAGE}`;
         continue;
       }
       if (runningSize + file.size > MAX_TOTAL_SIZE_BYTES) {
-        setResourceError(`Adding ${file.name} would exceed total size limit of 50 MB. File skipped.`);
+        selectionError = `Adding ${file.name} would exceed the 50 MB total resource limit. File skipped.`;
         continue;
       }
       runningSize += file.size;
@@ -236,10 +249,9 @@ const AssignmentForm = ({
 
     const combined = [...currentFiles, ...nextFiles].slice(0, MAX_RESOURCES);
     if (combined.length >= MAX_RESOURCES && nextFiles.length > 0) {
-      setResourceError(`Reached max resources (${MAX_RESOURCES}). Extra files were ignored.`);
-    } else if (!resourceError) {
-      setResourceError(null);
+      selectionError = `Reached max resources (${MAX_RESOURCES}). Extra files were ignored.`;
     }
+    setResourceError(selectionError);
     setFormData({ ...formData, resourceFiles: combined });
   };
 
@@ -534,7 +546,7 @@ const AssignmentForm = ({
 
       <div className="space-y-2">
         <Label>Add Resources (optional)</Label>
-        <p className="text-xs text-muted-foreground">Allowed: {ALLOWED_EXTENSIONS.join(', ')}. Max {MAX_RESOURCES} total (files + links).</p>
+        <p className="text-xs text-muted-foreground">Allowed: {ALLOWED_EXTENSIONS.join(', ')}. Max {MAX_RESOURCES} total (files + links); each file up to {MAX_RESOURCE_UPLOAD_FILE_SIZE_MB} MB (50 MB total across files).</p>
         <div className="flex flex-col gap-2">
           <input
             type="file"
@@ -711,7 +723,7 @@ export default function AssignmentManager({ teacherEmail, assignments, onAssignm
     const fetchStudents = async () => {
       try {
         const response = await fetch(`/api/teacher/students?teacherEmail=${encodeURIComponent(teacherEmail)}`);
-        const data = await response.json();
+        const data = await readApiJson(response);
 
         if (response.ok && data.students) {
           // Normalize students to use their main program for assignments
@@ -758,7 +770,7 @@ export default function AssignmentManager({ teacherEmail, assignments, onAssignm
     if (!teacherEmail) return;
     try {
       const response = await fetch(`/api/teacher/mcq-tests?teacherEmail=${encodeURIComponent(teacherEmail)}`);
-      const data = await response.json();
+      const data = await readApiJson(response);
       const tests = Array.isArray(data.tests) ? data.tests : Array.isArray(data.templates) ? data.templates : [];
       if (response.ok && tests.length > 0) {
         const templates = tests.map((template: any) => ({
@@ -799,7 +811,7 @@ export default function AssignmentManager({ teacherEmail, assignments, onAssignm
         `/api/teacher/mcq-tests?id=${templateId}`,
         { method: "DELETE" }
       );
-      const data = await response.json().catch(() => ({}));
+      const data = await readApiJson(response);
       if (!response.ok || !data.success) {
         throw new Error(data.error || "Failed to delete test");
       }
@@ -829,7 +841,7 @@ export default function AssignmentManager({ teacherEmail, assignments, onAssignm
     const fetchGroups = async () => {
       try {
         const response = await fetch(`/api/teacher/student-groups?teacherEmail=${encodeURIComponent(teacherEmail)}`);
-        const data = await response.json();
+        const data = await readApiJson(response);
         if (response.ok && data.groups) {
           setStudentGroups(data.groups);
           setGroupLoadError(null);
@@ -1093,37 +1105,11 @@ export default function AssignmentManager({ teacherEmail, assignments, onAssignm
     const uploads: Array<{ type: string; fileUrl: string; fileName: string; fileSize: number; title: string }> = [];
 
     for (const file of files) {
-      const presignResponse = await fetch('/api/r2-presign', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fileName: file.name,
-          contentType: file.type,
-          fileSize: file.size,
-          resourceType: 'assignment'
-        })
-      });
-
-      const presignData = await presignResponse.json();
-      if (!presignResponse.ok || !presignData.success) {
-        throw new Error(presignData.error || 'Failed to request upload URL');
-      }
-
-      const putResponse = await fetch(presignData.url, {
-        method: 'PUT',
-        headers: { 'Content-Type': file.type },
-        body: file,
-        mode: 'cors',
-        credentials: 'omit'
-      });
-
-      if (!putResponse.ok) {
-        throw new Error(`Upload failed for ${file.name}`);
-      }
+      const fileUrl = await uploadFileToR2(file, 'assignment');
 
       uploads.push({
         type: classifyResourceType(file),
-        fileUrl: presignData.publicUrl,
+        fileUrl,
         fileName: file.name,
         fileSize: file.size,
         title: file.name
@@ -1267,7 +1253,7 @@ export default function AssignmentManager({ teacherEmail, assignments, onAssignm
         body: JSON.stringify(requestData),
       });
 
-      const data = await response.json().catch(() => ({}));
+      const data = await readApiJson(response);
 
       if (!response.ok) {
         const debugReason = data?.debug?.reason ? ` (${data.debug.reason})` : '';
@@ -1303,19 +1289,15 @@ export default function AssignmentManager({ teacherEmail, assignments, onAssignm
 
     } catch (error) {
       console.error('Error saving assignment:', error);
-      if (error instanceof Error && /Failed to fetch/i.test(error.message)) {
-        toast({
-          variant: 'destructive',
-          title: 'Upload failed',
-          description: 'Check Cloudflare R2 CORS settings for PUT requests from this origin.',
-        });
-      }
+      const message = error instanceof Error && /Failed to fetch/i.test(error.message)
+        ? "We couldn't reach AES or secure file storage. Check your connection and try again."
+        : error instanceof Error ? error.message : "Couldn't save assignment. Please try again.";
       toast({
         variant: "destructive",
         title: "Failed to save assignment",
-        description: error instanceof Error ? error.message : "Please try again.",
+        description: message,
       });
-      showSaveFeedback("error", error instanceof Error ? error.message : "Failed to save assignment.");
+      showSaveFeedback("error", message);
     } finally {
       setLoading(false);
       submitInFlightRef.current = false;
@@ -1343,7 +1325,7 @@ export default function AssignmentManager({ teacherEmail, assignments, onAssignm
         const response = await fetch(`/api/teacher/assignments?id=${assignmentId}&teacherEmail=${encodeURIComponent(teacherEmail)}`, {
           method: 'DELETE',
         });
-        const data = await response.json();
+        const data = await readApiJson(response);
         if (!response.ok) {
           throw new Error(data.error || 'Failed to delete assignment');
         }

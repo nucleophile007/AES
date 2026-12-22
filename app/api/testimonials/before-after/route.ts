@@ -18,31 +18,30 @@ export async function GET() {
       },
     });
 
-    if (!rows.length) {
-      return NextResponse.json({
-        success: true,
-        story: null,
-      });
-    }
-
-    // Pick random story
-    const random =
-      rows[Math.floor(Math.random() * rows.length)];
+    const stories = rows
+      .filter((row) => row.beforeExpectations?.trim() && row.afterChanges?.trim())
+      .slice(0, 4)
+      .map((row) => ({
+        id: row.id,
+        title: row.title?.trim() || null,
+        studentName: row.studentName,
+        before: row.beforeExpectations?.trim() || "",
+        after: row.afterChanges?.trim() || "",
+        school: row.school,
+        grade: row.grade,
+      }));
 
     return NextResponse.json({
       success: true,
-      story: {
-        studentName: random.studentName,
-        before: random.beforeExpectations,
-        after: random.afterChanges,
-        school: random.school,
-        grade: random.grade,
-      },
+      stories,
     });
   } catch (error) {
     console.error("BeforeAfter API error:", error);
     return NextResponse.json(
-      { success: false },
+      {
+        success: false,
+        message: "Student stories are temporarily unavailable. Please try again in a moment.",
+      },
       { status: 500 }
     );
   }

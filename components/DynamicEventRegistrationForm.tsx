@@ -1,5 +1,6 @@
 "use client";
 
+import { readApiJson } from "@/lib/api-response";
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -95,7 +96,7 @@ export default function DynamicEventRegistrationForm({ eventId }: DynamicEventRe
         throw new Error("Failed to fetch event details");
       }
 
-      const data = await response.json();
+      const data = await readApiJson(response);
       setEvent(data);
     } catch (error) {
       console.error("Error fetching event:", error);
@@ -171,11 +172,11 @@ export default function DynamicEventRegistrationForm({ eventId }: DynamicEventRe
       });
 
       if (!response.ok) {
-        const error = await response.json();
+        const error = await readApiJson(response);
         throw new Error(error.message || "Registration failed");
       }
 
-      const result = await response.json();
+      const result = await readApiJson(response);
 
       toast({
         title: "Registration Successful!",

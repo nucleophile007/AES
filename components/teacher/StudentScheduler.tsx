@@ -1,3 +1,4 @@
+import { readApiJson } from "@/lib/api-response";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Calendar, momentLocalizer } from 'react-big-calendar';
 import moment from 'moment';
@@ -281,7 +282,7 @@ const StudentScheduler: React.FC<StudentSchedulerProps> = ({
         },
       });
 
-      const data = await response.json();
+      const data = await readApiJson(response);
 
       if (!response.ok) {
         throw new Error(data.error || 'Failed to fetch students');
@@ -318,7 +319,7 @@ const StudentScheduler: React.FC<StudentSchedulerProps> = ({
         },
       });
 
-      const data = await response.json();
+      const data = await readApiJson(response);
 
       if (!response.ok) {
         throw new Error(data.error || 'Failed to fetch student groups');
@@ -337,7 +338,7 @@ const StudentScheduler: React.FC<StudentSchedulerProps> = ({
     if (!teacherEmail) return;
     try {
       const response = await fetch(`/api/teacher/calendar/status?email=${encodeURIComponent(teacherEmail)}`);
-      const data = await response.json();
+      const data = await readApiJson(response);
       setGoogleCalendarConnected(data.connected || false);
       if (data.connected) {
         setGoogleSyncFailureCount(0);
@@ -364,7 +365,7 @@ const StudentScheduler: React.FC<StudentSchedulerProps> = ({
         },
       });
 
-      const data = await response.json().catch(() => ({ error: 'Unexpected server response' }));
+      const data = await readApiJson(response);
 
       if (!response.ok) {
         throw new Error(data.error || 'Failed to generate authorization URL');
@@ -447,7 +448,7 @@ const StudentScheduler: React.FC<StudentSchedulerProps> = ({
 
       const response = await Promise.race([requestPromise, timeoutPromise]);
       
-      const data = await response.json();
+      const data = await readApiJson(response);
       if (!response.ok) {
         if (data.needsReconnect) {
           setGoogleCalendarConnected(false);
@@ -472,7 +473,9 @@ const StudentScheduler: React.FC<StudentSchedulerProps> = ({
       setGoogleSyncFailureCount((count) => count + 1);
       return {
         ok: false,
-        error: isTimeoutError ? 'Google Calendar sync timed out' : 'Google Calendar sync failed',
+        error: isTimeoutError
+          ? 'Google Calendar sync timed out'
+          : err instanceof Error ? err.message : 'Google Calendar sync failed',
       };
     } finally {
       if (timeoutId) clearTimeout(timeoutId);
@@ -498,7 +501,7 @@ const StudentScheduler: React.FC<StudentSchedulerProps> = ({
 
       const response = await sendBulkSyncRequest();
 
-      const data = await response.json().catch(() => ({ error: 'Unexpected server response' }));
+      const data = await readApiJson(response);
       if (response.ok) {
         setGoogleSyncFailureCount(0);
         toast({
@@ -512,7 +515,7 @@ const StudentScheduler: React.FC<StudentSchedulerProps> = ({
       console.error('Error bulk syncing:', err);
       toast({
         title: "Sync failed",
-        description: "Failed to sync events to Google Calendar.",
+        description: err instanceof Error ? err.message : "Failed to sync events to Google Calendar.",
         variant: "destructive",
       });
     } finally {
@@ -542,7 +545,7 @@ const StudentScheduler: React.FC<StudentSchedulerProps> = ({
         }
       });
 
-      const data = await response.json();
+      const data = await readApiJson(response);
 
       if (!response.ok) {
         throw new Error(data.error || 'Failed to fetch schedule');
@@ -778,7 +781,7 @@ const StudentScheduler: React.FC<StudentSchedulerProps> = ({
         body: JSON.stringify({ ...eventData, studentId: targetStudentId })
       });
 
-      const responseData = await response.json();
+      const responseData = await readApiJson(response);
 
       if (!response.ok) {
         throw new Error(responseData.error || 'Failed to save event');
@@ -952,7 +955,7 @@ const StudentScheduler: React.FC<StudentSchedulerProps> = ({
           });
 
           if (!response.ok) {
-            const errorData = await response.json();
+            const errorData = await readApiJson(response);
             throw new Error(errorData.error || 'Failed to delete event');
           }
 
@@ -1132,7 +1135,7 @@ const StudentScheduler: React.FC<StudentSchedulerProps> = ({
         body: JSON.stringify(payload),
       });
 
-      const responseData = await response.json();
+      const responseData = await readApiJson(response);
       if (!response.ok) {
         throw new Error(responseData.error || 'Failed to update class');
       }

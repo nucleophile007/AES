@@ -1,4 +1,5 @@
 "use client";
+import { readApiJson } from "@/lib/api-response";
 import React, { useState, useEffect, useMemo } from "react";
 import useSWR from "swr";
 import { BlogGridSkeleton } from "@/components/ui/BlogSkeleton";
@@ -32,7 +33,7 @@ interface Blog {
   Student: Student | null;
 }
 
-const fetcher = (url: string) => fetch(url).then((res) => res.json());
+const fetcher = (url: string) => fetch(url).then((res) => readApiJson(res));
 
 const MONTH_NAMES = [
   "January", "February", "March", "April", "May", "June",

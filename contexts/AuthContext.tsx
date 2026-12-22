@@ -1,4 +1,5 @@
 "use client";
+import { readApiJson } from "@/lib/api-response";
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import type { AuthUser } from '../lib/auth';
 
@@ -77,7 +78,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return false;
       }
 
-      const data = await meResponse.json().catch(() => null);
+      const data = await readApiJson(meResponse).catch(() => null);
       if (data?.success && data?.user) {
         setUser((current) => (isSameUser(current, data.user) ? current : data.user));
         return true;
@@ -104,7 +105,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         });
 
         if (refreshResponse.ok) {
-          const data = await refreshResponse.json().catch(() => null);
+          const data = await readApiJson(refreshResponse).catch(() => null);
           if (data?.success && data?.user) {
             setUser((current) => (isSameUser(current, data.user) ? current : data.user));
             return true;
@@ -236,7 +237,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         credentials: 'include'
       });
 
-      const data = await response.json();
+      const data = await readApiJson(response);
 
       if (data.success) {
         setUser((current) => (isSameUser(current, data.user) ? current : data.user));

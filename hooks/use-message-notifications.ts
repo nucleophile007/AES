@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
+import { readApiJson } from '@/lib/api-response';
 
 interface UseMessageNotificationsOptions {
   userId: number;
@@ -37,8 +38,8 @@ export function useMessageNotifications({
   const fetchUnreadCount = useCallback(async () => {
     try {
       const response = await fetch('/api/messages/unread-count');
-      const data = await response.json();
-      if (data.success) {
+      const data = await readApiJson<{ success?: boolean; unreadCount?: number }>(response);
+      if (response.ok && data?.success && typeof data.unreadCount === 'number') {
         setUnreadCount(data.unreadCount);
       }
     } catch (error) {
@@ -56,8 +57,8 @@ export function useMessageNotifications({
         },
         body: JSON.stringify({ messageIds }),
       });
-      const data = await response.json();
-      if (data.success) {
+      const data = await readApiJson<{ success?: boolean }>(response);
+      if (response.ok && data?.success) {
         // Update unread count
         await fetchUnreadCount();
       }

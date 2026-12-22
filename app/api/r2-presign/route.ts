@@ -3,6 +3,10 @@ import { PutObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { r2Client, R2_CONFIG, generateResourceKey, ALLOWED_FILE_TYPES } from '../../../lib/r2';
 import { getUserFromRequest, hasRole } from '../../../lib/auth';
+import {
+  MAX_RESOURCE_UPLOAD_FILE_SIZE_BYTES,
+  RESOURCE_UPLOAD_SIZE_LIMIT_MESSAGE,
+} from '@/shared/upload-limits';
 
 export async function POST(request: NextRequest) {
   try {
@@ -25,9 +29,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Disallowed content type' }, { status: 400 });
     }
 
-    const MAX_TOTAL_SINGLE_FILE = 50 * 1024 * 1024; // 50MB per file
-    if (fileSize > MAX_TOTAL_SINGLE_FILE) {
-      return NextResponse.json({ success: false, error: 'File too large (max 50MB)' }, { status: 400 });
+    if (fileSize > MAX_RESOURCE_UPLOAD_FILE_SIZE_BYTES) {
+      return NextResponse.json({ success: false, error: RESOURCE_UPLOAD_SIZE_LIMIT_MESSAGE }, { status: 413 });
     }
 
     // Generate deterministic key for resource
@@ -51,7 +54,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, url: presignedUrl, key, publicUrl });
   } catch (error) {
     console.error('Presign failed:', error);
-    return NextResponse.json({ success: false, error: error instanceof Error ? error.message : 'Presign failed' }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: 'We could not prepare the upload. Please try again in a moment.' },
+      { status: 500 }
+    );
   }
 }
 

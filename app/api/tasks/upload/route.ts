@@ -3,8 +3,8 @@ import { PutObjectCommand } from '@aws-sdk/client-s3';
 import { r2Client, R2_CONFIG, getR2PublicUrl } from '@/lib/r2';
 import { getUserFromRequest } from '@/lib/auth';
 import { isAllowedTaskUpload } from '@/lib/tasks';
+import { MAX_TASK_UPLOAD_FILE_SIZE_BYTES, TASK_UPLOAD_SIZE_LIMIT_MESSAGE } from '@/shared/upload-limits';
 
-const MAX_SIZE = 25 * 1024 * 1024; // 25MB
 // Inline data URIs are stored in the database, so keep the dev fallback small.
 const MAX_INLINE_DEV_SIZE = 2 * 1024 * 1024; // 2MB
 
@@ -31,8 +31,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'The selected file is empty' }, { status: 400 });
     }
 
-    if (file.size > MAX_SIZE) {
-      return NextResponse.json({ success: false, error: 'File size exceeds 25MB limit' }, { status: 400 });
+    if (file.size > MAX_TASK_UPLOAD_FILE_SIZE_BYTES) {
+      return NextResponse.json({ success: false, error: TASK_UPLOAD_SIZE_LIMIT_MESSAGE }, { status: 413 });
     }
 
     if (!isAllowedTaskUpload(file.name, file.type)) {

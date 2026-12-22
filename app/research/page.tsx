@@ -1,5 +1,6 @@
 "use client";
 
+import { readApiJson } from "@/lib/api-response";
 import { useState, useEffect, useCallback, Suspense, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Header from "@/components/home/Header";
@@ -121,7 +122,7 @@ function ResearchShowcaseContent() {
       params.set("showAll", "true");
 
       const response = await fetch(`/api/research?${params.toString()}`);
-      const data: APIResponse = await response.json();
+      const data: APIResponse = await readApiJson(response);
 
       if (data.success) {
         setResearch(data.research);

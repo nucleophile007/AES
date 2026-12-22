@@ -1,5 +1,6 @@
 "use client";
 
+import { readApiJson } from "@/lib/api-response";
 import React, { useEffect, useRef, useState } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -278,7 +279,7 @@ export default function SubmissionReviewer({ teacherEmail }: SubmissionReviewerP
       setLoading(true);
       setLoadError(null);
       const response = await fetch(`/api/teacher/submissions?teacherEmail=${encodeURIComponent(teacherEmail)}`);
-      const data = await response.json();
+      const data = await readApiJson(response);
 
       if (!response.ok) {
         throw new Error(data.error || 'Failed to fetch submissions');
@@ -371,7 +372,7 @@ export default function SubmissionReviewer({ teacherEmail }: SubmissionReviewerP
         }),
       });
 
-      const data = await response.json();
+      const data = await readApiJson(response);
 
       if (!response.ok) {
         throw new Error(data.error || 'Failed to grade submission');
@@ -427,7 +428,7 @@ export default function SubmissionReviewer({ teacherEmail }: SubmissionReviewerP
           attemptNumber: action === "generate" ? attemptNumber : undefined,
         }),
       });
-      const data = await response.json();
+      const data = await readApiJson(response);
       if (!response.ok || !data.success) {
         throw new Error(data.error || 'Failed to generate MCQ report');
       }
