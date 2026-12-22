@@ -30,7 +30,7 @@ const jsonRequest = (method: 'PUT' | 'POST', body: unknown) =>
   new NextRequest(URL, { method, body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } });
 
 const completeRow = {
-  personal: { firstName: 'Asha', lastName: 'Rao', gender: 'Female', dateOfBirth: '2010-04-02', contactNumber: '4085550123', city: 'San Jose', state: 'CA' },
+  personal: { firstName: 'Asha', lastName: 'Rao', gender: 'Female', dateOfBirth: '2010-04-02', contactNumber: '4085550123', city: 'San Jose', state: 'CA', country: 'United States' },
   academics: { highSchoolName: 'Lincoln', schoolDistrict: 'SJUSD', graduationYear: '2099', unweightedGpa: { value: '3.9', scale: '4' } },
   testing: { status: 'not_taken' },
   // Grad year 2099 → far below grade 9 → no course tables required.

@@ -141,7 +141,7 @@ describe('Phase 1 completeness', () => {
   const now = new Date(2026, 11, 10);
   const complete = () =>
     normalizeDossier({
-      personal: { firstName: 'Asha', lastName: 'Rao', gender: 'Female', dateOfBirth: '2010-04-02', contactNumber: '4085550123', city: 'San Jose', state: 'CA' },
+      personal: { firstName: 'Asha', lastName: 'Rao', gender: 'Female', dateOfBirth: '2010-04-02', contactNumber: '4085550123', city: 'San Jose', state: 'CA', country: 'United States' },
       academics: { highSchoolName: 'Lincoln', schoolDistrict: 'SJUSD', graduationYear: '2028', unweightedGpa: { value: '3.9', scale: '4' } },
       testing: { status: 'not_taken' },
       coursework: { years: ['9', '10', '11'].reduce((acc, g) => ({ ...acc, [g]: { courses: [{ subject: `Course ${g}` }] } }), {}) },
