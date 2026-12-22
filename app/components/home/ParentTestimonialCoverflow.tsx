@@ -1,5 +1,6 @@
 "use client"
 
+import { readApiJson } from "@/lib/api-response";
 import * as React from "react"
 import Image from "next/image"
 import { motion, useReducedMotion } from "framer-motion"
@@ -33,7 +34,7 @@ type Slide =
   | { kind: "text"; item: ParentTestimonial }
   | { kind: "video"; item: VideoTestimonial }
 
-const fetcher = (url: string) => fetch(url).then((res) => res.json())
+const fetcher = (url: string) => fetch(url).then((res) => readApiJson(res))
 
 /**
  * Alternates text and video testimonials: T1 V1 T2 V2 ...

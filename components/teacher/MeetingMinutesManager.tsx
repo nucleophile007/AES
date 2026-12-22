@@ -1,5 +1,6 @@
 "use client";
 
+import { readApiJson } from "@/lib/api-response";
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -65,8 +66,8 @@ export default function MeetingMinutesManager() {
         fetch(`/api/teacher/meeting-minutes/eligible?date=${localDateKey()}&timezone=${encodeURIComponent(timezone)}`),
         fetch('/api/teacher/meeting-minutes/requests'),
       ]);
-      const meetingData = await meetingResponse.json();
-      const requestData = await requestResponse.json();
+      const meetingData = await readApiJson(meetingResponse);
+      const requestData = await readApiJson(requestResponse);
       if (!meetingResponse.ok) throw new Error(meetingData.error || 'Failed to load Google Calendar meetings');
       if (!requestResponse.ok) throw new Error(requestData.error || 'Failed to load requests');
       setMeetings(meetingData.meetings || []);
@@ -102,7 +103,7 @@ export default function MeetingMinutesManager() {
     setSending(true);
     try {
       const response = await fetch('/api/teacher/meeting-minutes/requests', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ googleCalendarEventId: meetingId, studentIds: selected, timezone }) });
-      const data = await response.json();
+      const data = await readApiJson(response);
       if (!response.ok) throw new Error(data.error || 'Failed to assign requests');
       toast({ title: 'Requests sent', description: `${data.created} new request(s); ${data.existing} already assigned.` });
       setSelected([]); await load();
@@ -120,7 +121,7 @@ export default function MeetingMinutesManager() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ googleCalendarEventId: meetingId, studentIds: selected, minutes: commonMinutes, timezone, overrideExisting }),
       });
-      const data = await response.json();
+      const data = await readApiJson(response);
       if (response.status === 409 && data.requiresConfirmation) {
         const names = (data.conflicts || []).map((item: { studentName: string; status: string }) => `${item.studentName} (${item.status.toLowerCase()})`).join(', ');
         if (window.confirm(`Existing student-assigned minutes will be replaced for: ${names}. Continue and send the mentor's common minutes?`)) {
@@ -140,7 +141,7 @@ export default function MeetingMinutesManager() {
   const saveReview = async (id: number, approve: boolean) => {
     try {
       const response = await fetch(`/api/teacher/meeting-minutes/requests/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ teacherFinalText: drafts[id], approve }) });
-      const data = await response.json();
+      const data = await readApiJson(response);
       if (!response.ok) throw new Error(data.error || 'Failed to save review');
       toast({ title: approve ? 'Minutes approved and published' : 'Review saved', description: data.notificationWarning || (approve ? 'The student and parent can now view the approved minutes.' : undefined) }); await load();
     } catch (err) { toast({ variant: 'destructive', title: 'Review failed', description: err instanceof Error ? err.message : 'Try again.' }); }

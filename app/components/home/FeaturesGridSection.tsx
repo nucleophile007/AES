@@ -1,211 +1,339 @@
 "use client";
 
+import { readApiJson } from "@/lib/api-response";
 import React from "react";
-import { Badge } from "@/components/ui/badge";
-import { Compare } from "@/components/ui/compare";
-import { cn } from "@/lib/utils";
+import { ArrowDown, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import useSWR from "swr";
 import ParentTestimonialCoverflow from "@/components/home/ParentTestimonialCoverflow";
 
-/* ---------------- Fetcher ---------------- */
+interface StudentStory {
+  id: number;
+  studentName: string | null;
+  before: string;
+  after: string;
+  school: string | null;
+  grade: string | null;
+}
 
-const fetcher = (url: string) =>
-  fetch(url).then((res) => res.json());
+interface StudentStoriesResponse {
+  success: boolean;
+  stories: StudentStory[];
+  message?: string;
+}
 
-/* ---------------- Component ---------------- */
+const fetcher = async (url: string): Promise<StudentStoriesResponse> => {
+  const response = await fetch(url);
+  const data = await readApiJson<StudentStoriesResponse>(response);
+
+  if (!response.ok || !data?.success) {
+    throw new Error(data?.message || "Student stories couldn't be loaded right now. Please try again.");
+  }
+
+  return data;
+};
+
+function StudentStoryCard({
+  story,
+  index,
+  total,
+}: {
+  story: StudentStory;
+  index: number;
+  total: number;
+}) {
+  const studentName = story.studentName?.trim() || "AES Student";
+  const details = [story.grade, story.school].filter(Boolean).join(" · ");
+
+  return (
+    <div className="h-full rounded-[26px] bg-gradient-to-br from-[#F4BE4A]/35 via-slate-600/20 to-sky-400/30 p-px shadow-[0_22px_60px_rgba(2,6,23,0.5)]">
+      <div className="relative flex h-full flex-col overflow-hidden rounded-[25px] border border-slate-700/70 bg-slate-800/95 p-3 sm:p-4">
+        <div className="mb-3 flex items-center justify-between gap-3 px-1">
+          <div className="min-w-0">
+            <p className="text-[9px] font-semibold uppercase tracking-[0.22em] text-sky-300">Student journey</p>
+            <h3 className="truncate text-base font-semibold tracking-wide text-white sm:text-lg">A new chapter</h3>
+          </div>
+          {total > 1 && (
+            <span className="shrink-0 rounded-full border border-slate-600/80 bg-slate-900/60 px-2.5 py-1 text-[10px] font-semibold tabular-nums tracking-[0.16em] text-slate-300">
+              {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
+            </span>
+          )}
+        </div>
+
+        <div className="flex min-h-0 flex-1 flex-col gap-2">
+          <section className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-r-2xl border-l-[3px] border-amber-500 bg-gradient-to-br from-yellow-50 via-amber-100 to-yellow-200 px-4 py-3 text-amber-950 shadow-inner sm:px-5">
+            <p className="mb-1.5 shrink-0 text-[10px] font-bold uppercase tracking-[0.2em] text-amber-800 sm:text-[11px]">
+              Before <span className="ml-1 font-medium tracking-normal text-amber-800/70">· where it started</span>
+            </p>
+            <AutoFitStoryText text={story.before || "Before story not available."} className="text-amber-950" />
+          </section>
+
+          <div className="flex h-7 shrink-0 items-center gap-2 px-3" aria-hidden="true">
+            <span className="h-px flex-1 bg-gradient-to-r from-transparent via-amber-300/40 to-sky-300/50" />
+            <span className="flex items-center gap-1.5 rounded-full border border-slate-600/80 bg-slate-900 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-slate-300">
+              <ArrowDown className="h-3 w-3 text-sky-300" />
+              The shift
+            </span>
+            <span className="h-px flex-1 bg-gradient-to-r from-sky-300/50 via-sky-300/30 to-transparent" />
+          </div>
+
+          <section className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-gradient-to-br from-sky-50 via-sky-100 to-sky-300 px-4 py-3 text-sky-950 shadow-[0_12px_30px_rgba(56,189,248,0.12)] sm:px-5">
+            <div className="pointer-events-none absolute -bottom-12 -right-8 h-32 w-32 rounded-full bg-white/45 blur-2xl" />
+            <p className="relative mb-1.5 shrink-0 text-[10px] font-extrabold uppercase tracking-[0.2em] text-sky-700 sm:text-[11px]">
+              After <span className="ml-1 font-semibold tracking-normal text-sky-800/70">· what changed</span>
+            </p>
+            <AutoFitStoryText text={story.after || "After story not available."} className="relative font-medium text-sky-950" />
+          </section>
+        </div>
+
+        <div className="mt-3 flex items-center gap-3 border-t border-slate-700/80 px-1 pt-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-600 bg-slate-900 text-xs font-bold uppercase tracking-wide text-amber-300">
+            {studentName
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((part) => part[0])
+              .join("")}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium text-white">{studentName}</p>
+            {details && <p className="mt-0.5 truncate text-[10px] uppercase tracking-[0.12em] text-slate-400">{details}</p>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AutoFitStoryText({ text, className }: { text: string; className: string }) {
+  const textRef = React.useRef<HTMLParagraphElement>(null);
+
+  React.useLayoutEffect(() => {
+    const element = textRef.current;
+    if (!element) return;
+
+    const fitText = () => {
+      let fontSize = 14;
+      element.style.fontSize = `${fontSize}px`;
+
+      while (element.clientHeight > 0 && element.scrollHeight > element.clientHeight && fontSize > 10.5) {
+        fontSize = Math.max(10.5, fontSize - 0.5);
+        element.style.fontSize = `${fontSize}px`;
+      }
+    };
+
+    fitText();
+    const observer = new ResizeObserver(fitText);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [text]);
+
+  return (
+    <p
+      ref={textRef}
+      className={`min-h-0 flex-1 overflow-hidden whitespace-pre-wrap break-words leading-[1.45] ${className}`}
+      style={{ fontSize: "14px" }}
+    >
+      {text}
+    </p>
+  );
+}
+
+function StudentStoriesCarousel({ stories }: { stories: StudentStory[] }) {
+  const [active, setActive] = React.useState(0);
+  const [direction, setDirection] = React.useState(1);
+  const [isHovered, setIsHovered] = React.useState(false);
+  const [isFocused, setIsFocused] = React.useState(false);
+  const [isManuallyPaused, setIsManuallyPaused] = React.useState(false);
+  const reduceMotion = useReducedMotion();
+  const touchStartX = React.useRef<number | null>(null);
+  const count = stories.length;
+  const isPaused = isHovered || isFocused || isManuallyPaused;
+  const activeStory = stories[active];
+
+  const go = React.useCallback(
+    (step: number) => {
+      setDirection(step < 0 ? -1 : 1);
+      setActive((current) => (count ? (current + step + count) % count : 0));
+    },
+    [count]
+  );
+
+  const goTo = (index: number) => {
+    if (index === active) return;
+    setDirection(index > active ? 1 : -1);
+    setActive(index);
+  };
+
+  React.useEffect(() => {
+    if (active >= count && count > 0) setActive(0);
+  }, [active, count]);
+
+  React.useEffect(() => {
+    if (isPaused || reduceMotion || count < 2) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) go(1);
+    }, 7000);
+    return () => window.clearInterval(timer);
+  }, [go, isPaused, reduceMotion, count]);
+
+  return (
+    <div
+      className="relative mx-auto w-full max-w-[480px]"
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="Student before and after stories"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      onFocusCapture={() => setIsFocused(true)}
+      onBlurCapture={(event) => {
+        if (!event.relatedTarget || !event.currentTarget.contains(event.relatedTarget as Node)) {
+          setIsFocused(false);
+        }
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "ArrowLeft") go(-1);
+        if (event.key === "ArrowRight") go(1);
+      }}
+    >
+      <div
+        className="relative h-[528px] overflow-hidden px-1"
+        style={{ perspective: "1200px" }}
+        onTouchStart={(event) => {
+          touchStartX.current = event.touches[0]?.clientX ?? null;
+        }}
+        onTouchEnd={(event) => {
+          if (touchStartX.current === null) return;
+          const delta = (event.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current;
+          if (Math.abs(delta) > 40) go(delta < 0 ? 1 : -1);
+          touchStartX.current = null;
+        }}
+      >
+        <AnimatePresence mode="wait" initial={false} custom={direction}>
+          {activeStory && (
+            <motion.div
+              key={activeStory.id}
+              custom={direction}
+              className="absolute inset-x-0 top-1 mx-auto h-[510px] w-full max-w-[460px]"
+              initial="enter"
+              animate="center"
+              exit="exit"
+              variants={{
+                enter: (move: number) => ({ opacity: 0, x: move * 44 }),
+                center: { opacity: 1, x: 0 },
+                exit: (move: number) => ({ opacity: 0, x: move * -44 }),
+              }}
+              transition={reduceMotion ? { duration: 0.01 } : { duration: 0.24, ease: "easeOut" }}
+              role="group"
+              aria-roledescription="slide"
+              aria-label={`Student story ${active + 1} of ${count}`}
+            >
+              <StudentStoryCard story={activeStory} index={active} total={count} />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {count > 1 && (
+        <div className="relative z-40 mt-1 flex h-10 items-center justify-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => go(-1)}
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-600 bg-slate-800 text-slate-200 transition hover:border-amber-300 hover:text-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+            aria-label="Previous student story"
+          >
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </button>
+
+          <div className="flex items-center gap-1.5" aria-label={`Story ${active + 1} of ${count}`}>
+            {stories.map((story, index) => (
+              <button
+                key={story.id}
+                type="button"
+                onClick={() => goTo(index)}
+                className={`h-1.5 rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 ${
+                  index === active ? "w-6 bg-amber-300" : "w-1.5 bg-slate-600 hover:bg-slate-400"
+                }`}
+                aria-label={`Go to student story ${index + 1}`}
+                aria-current={index === active ? "true" : undefined}
+              />
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => go(1)}
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-600 bg-slate-800 text-slate-200 transition hover:border-amber-300 hover:text-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+            aria-label="Next student story"
+          >
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+
+          {!reduceMotion && (
+            <button
+              type="button"
+              onClick={() => setIsManuallyPaused((paused) => !paused)}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-700 text-slate-400 transition hover:border-slate-500 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+              aria-label={isManuallyPaused ? "Play student story carousel" : "Pause student story carousel"}
+            >
+              {isManuallyPaused ? <Play className="h-3.5 w-3.5" aria-hidden="true" /> : <Pause className="h-3.5 w-3.5" aria-hidden="true" />}
+            </button>
+          )}
+        </div>
+      )}
+      <p className="sr-only" aria-live="polite">
+        Showing student story {active + 1} of {count}.
+      </p>
+    </div>
+  );
+}
 
 export default function FeaturesGridSection() {
-  const [sliderProgress, setSliderProgress] = React.useState(50);
-
-  /* ---------- Fetch Before/After ---------- */
-
-  const { data, isLoading } = useSWR(
+  const { data, error, isLoading } = useSWR<StudentStoriesResponse>(
     "/api/testimonials/before-after",
     fetcher,
     { revalidateOnFocus: false }
   );
 
-  const story = data?.story;
-  const isStoryPending = typeof data === "undefined" || isLoading;
-  const hasStoryPanel = isStoryPending || Boolean(story);
-  const beforeText = (story?.before || "").trim();
-  const afterText = (story?.after || "").trim();
-  const beforeActive = sliderProgress >= 50;
-  const afterActive = !beforeActive;
-
-  const storyTextSettings = React.useMemo(() => {
-    const maxLength = Math.max(beforeText.length, afterText.length);
-
-    if (maxLength <= 180) {
-      return {
-        textClass: "text-base sm:text-lg leading-relaxed",
-        clampLines: 10,
-      };
-    }
-
-    if (maxLength <= 340) {
-      return {
-        textClass: "text-sm sm:text-base leading-relaxed",
-        clampLines: 13,
-      };
-    }
-
-    return {
-      textClass: "text-xs sm:text-sm leading-relaxed",
-      clampLines: 16,
-    };
-  }, [afterText.length, beforeText.length]);
-
-  const sharedTextClampStyle = React.useMemo<React.CSSProperties>(
-    () => ({
-      display: "-webkit-box",
-      WebkitBoxOrient: "vertical",
-      WebkitLineClamp: storyTextSettings.clampLines,
-      overflow: "hidden",
-      hyphens: "auto",
-      overflowWrap: "anywhere",
-      wordBreak: "break-word",
-      textWrap: "pretty",
-      maxWidth: "34ch",
-      lineHeight: 1.32,
-    }),
-    [storyTextSettings.clampLines]
-  );
-
-  /* ---------- Story has separate before/after fields ---------- */
+  const stories = data?.stories || [];
+  const isStoryPending = typeof data === "undefined" && isLoading;
+  const hasStoryPanel = isStoryPending || stories.length > 0 || Boolean(error);
 
   return (
-    <section
-      id="features"
-      className="py-20 theme-bg-dark relative overflow-hidden"
-    >
-      <div className="container mx-auto relative z-10">
-        {/* Header */}
-        <div className="text-center mb-12">
-          <h2 className="text-4xl md:text-5xl font-bold theme-text-light mb-4">
+    <section id="features" className="relative overflow-hidden py-20 theme-bg-dark">
+      <div className="container relative z-10 mx-auto">
+        <div className="mb-12 text-center">
+          <h2 className="mb-4 text-4xl font-bold theme-text-light md:text-5xl">
             Why Choose ACHARYA?
           </h2>
-          <p className="text-lg theme-text-muted max-w-2xl mx-auto">
-            Discover the powerful capabilities that make our educational
-            platform exceptional
+          <p className="mx-auto max-w-2xl text-lg theme-text-muted">
+            Discover the powerful capabilities that make our educational platform exceptional
           </p>
         </div>
 
-        {/* Layout */}
-        <div className={hasStoryPanel ? "grid lg:grid-cols-2 gap-12 items-center" : ""}>
-          {/* LEFT SIDE - parent testimonials in a 3D carousel
-              (replaces the old standalone "What Parents Say About Us" section). */}
-          <ParentTestimonialCoverflow className={hasStoryPanel ? "w-full min-w-0 lg:-top-6" : "mx-auto w-full max-w-2xl"} />
+        <div className={hasStoryPanel ? "grid items-center gap-8 lg:grid-cols-2 xl:gap-12" : ""}>
+          <ParentTestimonialCoverflow
+            className={hasStoryPanel ? "w-full min-w-0 lg:-top-6" : "mx-auto w-full max-w-2xl"}
+          />
 
-          {/* RIGHT SIDE - BEFORE / AFTER STORY */}
           {hasStoryPanel && (
-            <div className="h-full flex items-center">
+            <div className="flex h-full items-center">
               {isStoryPending ? (
-                <div className="relative w-full max-w-md mx-auto animate-pulse">
-                  <div className="bg-slate-800 border border-slate-700 rounded-3xl p-3 shadow-xl">
-                    <div className="h-[420px] rounded-2xl bg-slate-700/60"></div>
-                    <div className="mt-4 space-y-2 text-center">
-                      <div className="h-4 bg-slate-700 rounded w-40 mx-auto"></div>
-                      <div className="h-3 bg-slate-700 rounded w-28 mx-auto"></div>
-                    </div>
+                <div className="mx-auto w-full max-w-[480px] animate-pulse">
+                  <div className="h-[510px] rounded-[26px] border border-slate-700 bg-slate-800 p-4">
+                    <div className="mb-4 h-8 w-40 rounded bg-slate-700" />
+                    <div className="mb-2 h-[170px] rounded-2xl bg-amber-100/50" />
+                    <div className="h-[170px] rounded-2xl bg-sky-200/40" />
+                    <div className="mt-4 h-10 w-40 rounded bg-slate-700" />
                   </div>
                 </div>
-              ) : story ? (
-                <div className="relative w-full max-w-sm mx-auto">
-                  <div className="relative rounded-3xl p-[1px] bg-gradient-to-br from-[#F4BE4A]/32 via-slate-600/15 to-sky-400/25 shadow-[0_18px_48px_rgba(2,6,23,0.56)]">
-                    <div className="relative rounded-[22px] bg-slate-800/95 border border-slate-700/70 p-3 overflow-hidden">
-                      <div className="pointer-events-none absolute inset-0 rounded-[22px] bg-[radial-gradient(100%_70%_at_50%_0%,rgba(148,163,184,0.14),transparent_65%)]" />
-                      <h3 className="relative mb-3 truncate px-2 text-center text-lg font-semibold tracking-wide text-white sm:text-xl">
-                        Student Story
-                      </h3>
-                      <div className="relative">
-                        <Compare
-                          className="w-full h-[360px] rounded-2xl"
-                          orientation="vertical"
-                          slideMode="drag"
-                          mobileTapToggle
-                          centerSafeZonePx={24}
-                          onProgressChange={setSliderProgress}
-                          autoplay
-                          autoplayDuration={8000}
-                          firstContent={
-                            <div className={cn(
-                              "relative flex h-full w-full items-center justify-center overflow-hidden bg-gradient-to-br from-yellow-100 via-amber-200 to-yellow-400 px-5 pt-12 pb-6 text-center sm:px-6 transition-all duration-300",
-                              beforeActive ? "saturate-110 brightness-105" : "saturate-90 brightness-90"
-                            )}>
-                              <span className={cn(
-                                "pointer-events-none absolute top-4 left-4 z-10 rounded-full border-2 px-4 py-1.5 text-xs font-extrabold uppercase tracking-[0.18em] shadow-lg transition-all duration-300 backdrop-blur-md sm:text-sm",
-                                  beforeActive
-                                  ? "border-yellow-100 bg-amber-500 text-white shadow-[0_0_0_2px_rgba(255,255,255,0.35),0_0_28px_rgba(245,158,11,0.55)]"
-                                  : "border-amber-300 bg-amber-100/90 text-amber-900"
-                              )}>
-                                Before
-                              </span>
-                              <p
-                                className={cn(
-                                  "mx-auto text-center text-amber-950 whitespace-pre-wrap antialiased",
-                                  storyTextSettings.textClass
-                                )}
-                                style={sharedTextClampStyle}
-                              >
-                                {beforeText || "Before story not available."}
-                              </p>
-                              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-amber-300/80 via-yellow-200/35 to-transparent" />
-                            </div>
-                          }
-                          secondContent={
-                            <div className={cn(
-                              "relative flex h-full w-full items-center justify-center overflow-hidden bg-gradient-to-br from-sky-100 via-sky-300 to-sky-500 px-5 pt-12 pb-12 text-center sm:px-6 transition-all duration-300",
-                              afterActive ? "saturate-110 brightness-105" : "saturate-90 brightness-90"
-                            )}>
-                              <span className={cn(
-                                "pointer-events-none absolute right-4 bottom-4 z-10 rounded-full border-2 px-4 py-1.5 text-xs font-extrabold uppercase tracking-[0.18em] shadow-lg transition-all duration-300 backdrop-blur-md sm:text-sm",
-                                afterActive
-                                  ? "border-sky-100 bg-sky-600 text-white shadow-[0_0_0_2px_rgba(255,255,255,0.35),0_0_28px_rgba(14,165,233,0.55)]"
-                                  : "border-sky-300 bg-sky-100/90 text-sky-900"
-                              )}>
-                                After
-                              </span>
-                              <p
-                                className={cn(
-                                  "mx-auto text-center text-sky-950 whitespace-pre-wrap antialiased",
-                                  storyTextSettings.textClass
-                                )}
-                                style={sharedTextClampStyle}
-                              >
-                                {afterText || "After story not available."}
-                              </p>
-                              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-sky-500/75 via-sky-300/35 to-transparent" />
-                            </div>
-                          }
-                        />
-                        <div className="pointer-events-none absolute inset-0 rounded-2xl shadow-[inset_0_0_0_1px_rgba(255,255,255,0.28),inset_0_-70px_100px_rgba(2,6,23,0.2)]" />
-                        <div className="pointer-events-none absolute inset-0 rounded-2xl bg-[radial-gradient(140%_100%_at_50%_120%,rgba(2,6,23,0.18),transparent_60%)]" />
-                      </div>
-                      <p className="text-center text-[11px] uppercase tracking-[0.18em] text-slate-400 mt-3">
-                        Drag or Tap to Compare
-                      </p>
-                    </div>
-                  </div>
-                  <div className="relative mt-3 rounded-2xl border border-slate-700/80 bg-gradient-to-r from-slate-900/86 via-slate-900/78 to-blue-950/42 py-3 text-center space-y-1 overflow-hidden">
-                    <div className="pointer-events-none absolute left-0 top-0 h-full w-16 rounded-l-2xl bg-gradient-to-r from-[#F0B63F]/18 to-transparent"></div>
-                    <div className="relative">
-                    <p className="text-white text-sm">
-                      {story.studentName || "Student"}
-                    </p>
-                    {story.grade && (
-                      <p className="text-[#F0B63F] text-xs uppercase tracking-widest">
-                        {story.grade}
-                      </p>
-                    )}
-                    {story.school && (
-                      <p className="text-blue-300 text-xs uppercase tracking-widest">
-                        {story.school}
-                      </p>
-                    )}
-                    </div>
-                  </div>
+              ) : error ? (
+                <div className="mx-auto flex min-h-48 w-full max-w-[430px] items-center justify-center rounded-3xl border border-slate-700 bg-slate-800/80 p-8 text-center text-sm text-slate-300">
+                  {error instanceof Error
+                    ? error.message
+                    : "Student stories couldn't be loaded right now. Please try again."}
                 </div>
+              ) : stories.length > 0 ? (
+                <StudentStoriesCarousel stories={stories} />
               ) : null}
             </div>
           )}

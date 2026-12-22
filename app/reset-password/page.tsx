@@ -1,5 +1,6 @@
 "use client";
 
+import { readApiJson } from "@/lib/api-response";
 import React, { useEffect, useMemo, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -114,7 +115,7 @@ function ResetPasswordForm() {
         body: JSON.stringify({ token, password }),
       });
 
-      const data = await res.json().catch(() => ({}));
+      const data = await readApiJson(res);
 
       if (!res.ok || data?.success === false) {
         toast.error(data?.error || "Reset failed. Please try again.");
@@ -128,7 +129,7 @@ function ResetPasswordForm() {
         window.location.href = "/";
       }, 900);
     } catch (err) {
-      toast.error("Reset failed. Please try again.");
+      toast.error(err instanceof Error ? err.message : "We couldn't reset your password. Please try again.");
     } finally {
       setSubmitting(false);
     }

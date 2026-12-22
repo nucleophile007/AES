@@ -1,4 +1,5 @@
 import { S3Client, S3ClientConfig } from "@aws-sdk/client-s3";
+import { MAX_UPLOAD_FILE_SIZE_BYTES, UPLOAD_SIZE_LIMIT_MESSAGE } from "@/shared/upload-limits";
 
 // Cloudflare R2 configuration
 // R2 uses S3-compatible API, so we use the AWS SDK with R2 endpoints
@@ -98,17 +99,20 @@ export const ALLOWED_FILE_TYPES = [
   'video/quicktime',
 ] as const;
 
-export const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+export const MAX_FILE_SIZE = MAX_UPLOAD_FILE_SIZE_BYTES;
 
-export function validateFile(file: File) {
+export function validateFile(
+  file: File,
+  options: { maxSizeBytes?: number; sizeLimitMessage?: string } = {}
+) {
   // Validate file type
   if (!ALLOWED_FILE_TYPES.includes(file.type as any)) {
     throw new Error('Invalid file type. Allowed types: PDF, DOC, DOCX, TXT, JPG, PNG, MP4, MOV');
   }
 
   // Validate file size
-  if (file.size > MAX_FILE_SIZE) {
-    throw new Error('File size too large. Maximum size is 10MB');
+  if (file.size > (options.maxSizeBytes ?? MAX_FILE_SIZE)) {
+    throw new Error(options.sizeLimitMessage ?? UPLOAD_SIZE_LIMIT_MESSAGE);
   }
 
   return true;

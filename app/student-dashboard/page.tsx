@@ -1,5 +1,7 @@
 "use client";
 
+import { readApiJson } from "@/lib/api-response";
+import { UPLOAD_SIZE_LIMIT_MESSAGE } from "@/shared/upload-limits";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { usePathname, useRouter } from "next/navigation";
@@ -822,7 +824,7 @@ export default function StudentDashboard() {
       const response = await fetch(`/api/student/dashboard?studentEmail=${encodeURIComponent(studentEmail)}`, {
         signal: controller.signal,
       });
-      const data = await response.json();
+      const data = await readApiJson(response);
 
       if (!response.ok) {
         throw new Error(data.error || 'Failed to fetch student data');
@@ -837,7 +839,7 @@ export default function StudentDashboard() {
         const scheduleResponse = await fetch(`/api/student/schedule?studentEmail=${encodeURIComponent(studentEmail)}`, {
           signal: controller.signal,
         });
-        const scheduleData = await scheduleResponse.json();
+        const scheduleData = await readApiJson(scheduleResponse);
         if (scheduleResponse.ok && scheduleData.success && Array.isArray(scheduleData.schedules)) {
           setScheduleEvents(scheduleData.schedules);
         } else {
@@ -860,7 +862,7 @@ export default function StudentDashboard() {
       // Fetch progress reports
       try {
         const reportsResponse = await fetch('/api/student/progress-report');
-        const reportsData = await reportsResponse.json();
+        const reportsData = await readApiJson(reportsResponse);
         console.log('Progress Reports Response:', reportsResponse.ok, reportsData);
         if (reportsResponse.ok) {
           setProgressReports(reportsData.reports || []);
@@ -979,13 +981,13 @@ export default function StudentDashboard() {
     try {
       if (tab === "schedule") {
         const scheduleResponse = await fetch(`/api/student/schedule?studentEmail=${encodeURIComponent(studentEmail)}`);
-        const scheduleData = await scheduleResponse.json();
+        const scheduleData = await readApiJson(scheduleResponse);
         if (scheduleResponse.ok && scheduleData.success && Array.isArray(scheduleData.schedules)) {
           setScheduleEvents(scheduleData.schedules);
         }
       } else if (tab === "free-slot") {
         const response = await fetch('/api/student/mentor-slots');
-        const data = await response.json();
+        const data = await readApiJson(response);
         if (!response.ok) throw new Error(data.error || 'Failed to load mentor availability');
       } else if (tab === "resources") {
         await Promise.all([
@@ -1201,7 +1203,9 @@ export default function StudentDashboard() {
             body: formData,
           });
 
-          const uploadData = await uploadResponse.json();
+          const uploadData = await readApiJson(uploadResponse, {
+            payloadTooLargeMessage: UPLOAD_SIZE_LIMIT_MESSAGE,
+          });
 
           console.log('Upload response:', uploadData);
 
@@ -1248,7 +1252,7 @@ export default function StudentDashboard() {
         body: JSON.stringify(requestBody),
       });
 
-      const submissionData = await submissionResponse.json();
+      const submissionData = await readApiJson(submissionResponse);
 
       if (submissionData.success) {
         if (isResubmitting) {
@@ -1909,7 +1913,7 @@ export default function StudentDashboard() {
         body: JSON.stringify(payload),
       });
 
-      const result = await response.json();
+      const result = await readApiJson(response);
       if (!result.success) {
         throw new Error(result.error || "Unable to submit MCQ + PDF attempt.");
       }

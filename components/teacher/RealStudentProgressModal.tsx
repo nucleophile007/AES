@@ -1,3 +1,4 @@
+import { readApiJson } from "@/lib/api-response";
 import React, { useState, useEffect } from "react";
 import {
   Dialog,
@@ -97,7 +98,7 @@ const StudentProgressModal: React.FC<StudentProgressModalProps> = ({
 
       // Fetch Assignments Stats
       const statsResponse = await fetch(`/api/teacher/student-progress?studentEmail=${encodeURIComponent(studentEmail)}`);
-      const statsData = await statsResponse.json();
+      const statsData = await readApiJson(statsResponse);
 
       if (statsResponse.ok) {
         setAssignments(statsData.assignments || []);
@@ -106,7 +107,7 @@ const StudentProgressModal: React.FC<StudentProgressModalProps> = ({
 
       // Fetch Progress Reports
       const reportsResponse = await fetch(`/api/teacher/progress-report?studentId=${studentId}`);
-      const reportsData = await reportsResponse.json();
+      const reportsData = await readApiJson(reportsResponse);
 
       if (reportsResponse.ok) {
         setProgressReports(reportsData.reports || []);
@@ -114,7 +115,7 @@ const StudentProgressModal: React.FC<StudentProgressModalProps> = ({
 
       // Fetch Meeting Notes
       const meetingsResponse = await fetch(`/api/teacher/meeting-notes?studentId=${studentId}`);
-      const meetingsData = await meetingsResponse.json();
+      const meetingsData = await readApiJson(meetingsResponse);
 
       if (meetingsResponse.ok) {
         setMeetingNotes(meetingsData.meetings || []);

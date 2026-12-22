@@ -1,3 +1,4 @@
+import { readApiJson } from "@/lib/api-response";
 import { useState } from 'react';
 
 interface MessageDebuggerProps {
@@ -32,7 +33,7 @@ const MessageDebugger = ({
     
     try {
       const response = await fetch(`/api/debug/messages?studentId=${studentId}&teacherId=${teacherId}`);
-      const data = await response.json();
+      const data = await readApiJson(response);
       
       console.log('Debug API response:', data);
       alert(`Found ${data.messages?.length || 0} messages in the database.\nCheck the console for details.`);

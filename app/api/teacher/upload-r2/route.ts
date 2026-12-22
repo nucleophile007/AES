@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { PutObjectCommand } from '@aws-sdk/client-s3';
 import { r2Client, R2_CONFIG, generateResourceKey, validateFile, getR2PublicUrl } from '../../../../lib/r2';
 import { getUserFromRequest, hasRole } from '../../../../lib/auth';
+import {
+  MAX_RESOURCE_UPLOAD_FILE_SIZE_BYTES,
+  RESOURCE_UPLOAD_SIZE_LIMIT_MESSAGE,
+} from '@/shared/upload-limits';
 
 export async function POST(request: NextRequest) {
   try {
@@ -27,7 +31,10 @@ export async function POST(request: NextRequest) {
 
     // Validate file
     try {
-      validateFile(file);
+      validateFile(file, {
+        maxSizeBytes: MAX_RESOURCE_UPLOAD_FILE_SIZE_BYTES,
+        sizeLimitMessage: RESOURCE_UPLOAD_SIZE_LIMIT_MESSAGE,
+      });
     } catch (validationError) {
       return NextResponse.json(
         { 

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getUserFromRequest } from "../../../../lib/auth";
+import { MAX_UPLOAD_FILE_SIZE_BYTES, UPLOAD_SIZE_LIMIT_MESSAGE } from "@/shared/upload-limits";
 
 const s3Client = new S3Client({
   region: "auto",
@@ -19,10 +20,14 @@ export async function POST(request: NextRequest) {
     }
 
     const formData = await request.formData();
-    const file = formData.get("file") as File;
+    const file = formData.get("file");
 
-    if (!file) {
+    if (!file || typeof file === "string") {
       return NextResponse.json({ success: false, error: "No file provided" }, { status: 400 });
+    }
+
+    if (file.size > MAX_UPLOAD_FILE_SIZE_BYTES) {
+      return NextResponse.json({ success: false, error: UPLOAD_SIZE_LIMIT_MESSAGE }, { status: 413 });
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
@@ -47,9 +52,12 @@ export async function POST(request: NextRequest) {
     });
   } catch (error: any) {
     console.error("Parent upload error:", error);
+    const isTooLarge = /request\s+entity\s+too\s+large|payload\s+too\s+large|entity\s+too\s+large/i.test(
+      error instanceof Error ? error.message : ""
+    );
     return NextResponse.json({
       success: false,
-      error: error.message || "Upload failed",
-    }, { status: 500 });
+      error: isTooLarge ? UPLOAD_SIZE_LIMIT_MESSAGE : "We couldn't upload the receipt. Please try again.",
+    }, { status: isTooLarge ? 413 : 500 });
   }
 }

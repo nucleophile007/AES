@@ -1,5 +1,6 @@
 "use client"
 
+import { readApiJson } from "@/lib/api-response";
 import { useState, useEffect, Suspense } from "react"
 import { useSearchParams } from "next/navigation"
 import Link from "next/link"
@@ -98,11 +99,11 @@ function ActivatePageContent() {
         const res = await fetch(`/api/auth/activate?token=${token}`)
         
         if (!res.ok) {
-          const data = await res.json()
+          const data = await readApiJson(res)
           throw new Error(data.error || "Invalid activation token")
         }
 
-        const data = await res.json()
+        const data = await readApiJson(res)
         setUserData(data.user)
       } catch (e: any) {
         setError(e.message)
@@ -152,7 +153,7 @@ function ActivatePageContent() {
         }),
       })
 
-      const data = await res.json()
+      const data = await readApiJson(res)
 
       if (!res.ok) {
         throw new Error(data.error || "Failed to activate account")

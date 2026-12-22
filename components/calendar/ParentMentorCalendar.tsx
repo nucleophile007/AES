@@ -1,5 +1,6 @@
 "use client";
 
+import { readApiJson } from "@/lib/api-response";
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarDays, LoaderCircle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -41,7 +42,7 @@ export default function ParentMentorCalendar() {
     setLoading(true);
     try {
       const response = await fetch('/api/parent/mentor-calendar');
-      const data = await response.json();
+      const data = await readApiJson(response);
       if (!response.ok) throw new Error(data.error || 'Failed to load child calendar status.');
       setBookings(data.bookings || []);
       setChildren(data.children || []);

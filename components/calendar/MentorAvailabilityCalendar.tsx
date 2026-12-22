@@ -1,5 +1,6 @@
 "use client";
 
+import { readApiJson } from "@/lib/api-response";
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarClock, Check, Clock3, LoaderCircle, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -78,7 +79,7 @@ export default function MentorAvailabilityCalendar() {
         fetch('/api/teacher/availability-slots'),
         fetch('/api/teacher/slot-bookings'),
       ]);
-      const [slotsData, bookingsData] = await Promise.all([slotsResponse.json(), bookingsResponse.json()]);
+      const [slotsData, bookingsData] = await Promise.all([readApiJson(slotsResponse), readApiJson(bookingsResponse)]);
       if (!slotsResponse.ok) throw new Error(slotsData.error || 'Failed to load availability.');
       if (!bookingsResponse.ok) throw new Error(bookingsData.error || 'Failed to load booking requests.');
       setSlots(slotsData.slots || []);
@@ -126,7 +127,7 @@ export default function MentorAvailabilityCalendar() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ startLocal, endLocal, timezone }),
       });
-      const data = await response.json();
+      const data = await readApiJson(response);
       if (!response.ok) throw new Error(data.error || 'Could not save availability.');
       toast({ title: 'Free time published', description: formatSlot(data.slot) });
       await load();
@@ -145,7 +146,7 @@ export default function MentorAvailabilityCalendar() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ decision }),
       });
-      const data = await response.json();
+      const data = await readApiJson(response);
       if (!response.ok) throw new Error(data.error || 'Could not update request.');
       toast({
         title: decision.startsWith('retry-') ? 'Calendar sync retried' : decision === 'cancel' ? 'Session cancelled' : `Request ${decision === 'approve' ? 'approved' : 'declined'}`,
@@ -163,7 +164,7 @@ export default function MentorAvailabilityCalendar() {
     setActiveAction(slot.id);
     try {
       const response = await fetch(`/api/teacher/availability-slots/${slot.id}`, { method: 'DELETE' });
-      const data = await response.json();
+      const data = await readApiJson(response);
       if (!response.ok) throw new Error(data.error || 'Could not remove slot.');
       toast({ title: 'Free slot removed', description: data.notificationWarning || undefined });
       setSelected(null);

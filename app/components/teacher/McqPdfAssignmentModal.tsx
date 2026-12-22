@@ -1,5 +1,7 @@
 "use client";
 
+import { readApiJson } from "@/lib/api-response";
+import { uploadFileToR2 } from "@/lib/r2-browser-upload";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -633,7 +635,7 @@ export default function McqPdfAssignmentModal({
     if (!teacherEmail) return;
     try {
       const response = await fetch(`/api/teacher/mcq-tests?teacherEmail=${encodeURIComponent(teacherEmail)}`);
-      const data = await response.json();
+      const data = await readApiJson(response);
       const tests = Array.isArray(data.tests) ? data.tests : Array.isArray(data.templates) ? data.templates : [];
       if (response.ok) {
         setTemplates(tests as SavedTemplate[]);
@@ -1522,36 +1524,10 @@ export default function McqPdfAssignmentModal({
   };
 
   const uploadPdfToR2 = async (file: File) => {
-    const presignResponse = await fetch('/api/r2-presign', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        fileName: file.name,
-        contentType: file.type,
-        fileSize: file.size,
-        resourceType: 'mcq-test',
-      }),
-    });
-
-    const presignData = await presignResponse.json();
-    if (!presignResponse.ok || !presignData.success) {
-      throw new Error(presignData.error || 'Failed to request upload URL');
-    }
-
-    const putResponse = await fetch(presignData.url, {
-      method: 'PUT',
-      headers: { 'Content-Type': file.type },
-      body: file,
-      mode: 'cors',
-      credentials: 'omit',
-    });
-
-    if (!putResponse.ok) {
-      throw new Error(`Upload failed for ${file.name}`);
-    }
+    const pdfUrl = await uploadFileToR2(file, 'mcq-test');
 
     return {
-      pdfUrl: String(presignData.publicUrl || ''),
+      pdfUrl,
       pdfName: file.name,
     };
   };
@@ -1596,7 +1572,7 @@ export default function McqPdfAssignmentModal({
         }),
       });
 
-      const data = await response.json();
+      const data = await readApiJson(response);
       if (!response.ok || !data.success) {
         throw new Error(data.error || `Failed to save ${assessmentNounLower}`);
       }

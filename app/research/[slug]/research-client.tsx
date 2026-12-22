@@ -1,5 +1,6 @@
 "use client"
 
+import { readApiJson } from "@/lib/api-response";
 import { useState, useEffect, useCallback } from "react"
 import Header from "@/components/home/Header"
 import Footer from "@/components/home/Footer"
@@ -71,7 +72,7 @@ export default function ResearchClient({ research }: ResearchClientProps) {
       return
     }
 
-    const data = await res.json()
+    const data = await readApiJson(res)
     setPresentationTotalPages(data.totalPages ?? 0)
 
     if (Boolean(data.hasAccess)) {
@@ -323,7 +324,7 @@ export default function ResearchClient({ research }: ResearchClientProps) {
 //       }),
 //     })
 
-//     const data = await res.json()
+//     const data = await readApiJson(res)
 
 //     if (data.hasAccess) {
 //       setHasAccess(true)

@@ -1,4 +1,5 @@
 "use client";
+import { readApiJson } from "@/lib/api-response";
 import React, { useMemo, useState } from "react";
 import Header from "@/components/home/Header";
 import Footer from "@/components/home/Footer";
@@ -37,7 +38,7 @@ const fallbackImages = [
   "/program-image/acharyaes-math-1.png",
 ];
 
-const fetcher = (url: string) => fetch(url).then((res) => res.json());
+const fetcher = (url: string) => fetch(url).then((res) => readApiJson(res));
 
 export default function AESBlogsPage() {
   const { data, error, isLoading } = useSWR("/api/blogs", fetcher, {

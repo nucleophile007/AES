@@ -1,5 +1,6 @@
 "use client";
 
+import { readApiJson } from "@/lib/api-response";
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarDays, CheckCircle2, LoaderCircle, RefreshCw, Send, UserRound, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -51,7 +52,7 @@ export default function StudentMentorCalendar() {
     setLoading(true);
     try {
       const response = await fetch('/api/student/mentor-slots');
-      const data = await response.json();
+      const data = await readApiJson(response);
       if (!response.ok) throw new Error(data.error || 'Failed to load linked mentor availability.');
       setSlots(data.slots || []);
       setRequests(data.requests || []);
@@ -114,7 +115,7 @@ export default function StudentMentorCalendar() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ slotId: selectedSlot.id, message }),
       });
-      const data = await response.json();
+      const data = await readApiJson(response);
       if (!response.ok) throw new Error(data.error || 'Could not request this time.');
       toast({ title: 'Request sent', description: data.notificationWarning || 'Your mentor will review it. The time is not booked until approved.' });
       setSelected(null);
@@ -131,7 +132,7 @@ export default function StudentMentorCalendar() {
     setSending(true);
     try {
       const response = await fetch(`/api/student/mentor-slots/${bookingId}`, { method: 'DELETE' });
-      const data = await response.json();
+      const data = await readApiJson(response);
       if (!response.ok) throw new Error(data.error || 'Could not withdraw request.');
       toast({ title: 'Request withdrawn', description: data.notificationWarning || undefined });
       setSelected(null);

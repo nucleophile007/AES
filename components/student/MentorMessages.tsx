@@ -1,3 +1,4 @@
+import { readApiJson } from "@/lib/api-response";
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Card,
@@ -106,7 +107,7 @@ export default function MentorMessages({ studentId, studentEmail, studentName, o
           return;
         }
 
-        const data = await response.json();
+        const data = await readApiJson(response);
         if (data.success && Array.isArray(data.mentors)) {
           setMentors(data.mentors);
           return;
@@ -150,7 +151,7 @@ export default function MentorMessages({ studentId, studentEmail, studentName, o
         console.log('Fetching messages from:', endpoint);
         
         const response = await fetch(endpoint);
-        const data = await response.json();
+        const data = await readApiJson(response);
         
         if (response.ok && data.success) {
           console.log('Successfully fetched messages:', data.messages?.length || 0);
@@ -220,7 +221,7 @@ export default function MentorMessages({ studentId, studentEmail, studentName, o
         }),
       });
       
-      const data = await response.json();
+      const data = await readApiJson(response);
       
       if (response.ok && data.success) {
         console.log('Message sent successfully');
