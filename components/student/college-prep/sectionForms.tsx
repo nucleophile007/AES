@@ -110,8 +110,11 @@ export function PersonalForm({ value, onChange, email }: { value: DossierPersona
       />
       <TextField id="personal-email" label="Email" type="email" value={email} onChange={() => undefined} disabled hint="From your AES account." />
       <TextField id="personal-phone" label="Contact number" required type="tel" inputMode="tel" value={value.contactNumber} onChange={set("contactNumber")} maxLength={30} placeholder="e.g. (408) 555-0123" />
-      <TextField id="personal-city" label="City" required value={value.city} onChange={set("city")} maxLength={100} />
-      <TextField id="personal-state" label="State" required value={value.state} onChange={set("state")} maxLength={100} placeholder="e.g. California" />
+      <div className="grid grid-cols-1 gap-4 sm:col-span-2 sm:grid-cols-3">
+        <TextField id="personal-city" label="City" required value={value.city} onChange={set("city")} maxLength={100} />
+        <TextField id="personal-state" label="State" required value={value.state} onChange={set("state")} maxLength={100} placeholder="e.g. California" />
+        <TextField id="personal-country" label="Country" required value={value.country} onChange={set("country")} maxLength={100} placeholder="e.g. United States" />
+      </div>
     </div>
   );
 }

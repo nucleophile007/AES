@@ -93,6 +93,7 @@ export type DossierPersonal = {
   contactNumber: string;
   city: string;
   state: string;
+  country: string;
 };
 
 export type GpaEntry = { value: string; scale: GpaScale | '' };
@@ -279,7 +280,7 @@ const emptyYear = (): GradeYearRecord => ({ courses: [], gpaUnweighted: '', gpaW
 
 export function createEmptyDossier(): CollegePrepDossierData {
   return {
-    personal: { firstName: '', lastName: '', gender: '', dateOfBirth: '', contactNumber: '', city: '', state: '' },
+    personal: { firstName: '', lastName: '', gender: '', dateOfBirth: '', contactNumber: '', city: '', state: '', country: '' },
     academics: {
       highSchoolName: '',
       schoolDistrict: '',
@@ -472,6 +473,7 @@ const sanitizers: Sanitizers = {
       contactNumber: str(r.contactNumber, 30).replace(/[^\d+()\-.\s]/g, ''),
       city: str(r.city, 100),
       state: str(r.state, 100),
+      country: str(r.country, 100),
     };
   },
   academics: (value) => {
@@ -686,6 +688,7 @@ export function getMissingFields(dossier: CollegePrepDossierData, section: Dossi
       ['contactNumber', 'Contact number'],
       ['city', 'City'],
       ['state', 'State'],
+      ['country', 'Country'],
     ];
     for (const [key, label] of required) if (!filled(p[key])) missing.push(label);
   } else if (section === 'academics') {
