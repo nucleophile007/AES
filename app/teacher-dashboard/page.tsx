@@ -40,6 +40,8 @@ import AssignmentManager from "@/components/teacher/AssignmentManager";
 import SubmissionReviewer from "@/components/teacher/SubmissionReviewer";
 import CustomChatDialog from "../../components/CustomChatDialog";
 import StudentProgressModal from "../../components/teacher/RealStudentProgressModal";
+import StudentDossierModal from "../../components/teacher/StudentDossierModal";
+import { isCollegePrepProgramName, type DossierCardSummary } from "@/lib/college-prep-dossier";
 import ProgressReportManager from "@/components/teacher/ProgressReportManager";
 import MeetingMinutesManager from "@/components/teacher/MeetingMinutesManager";
 import TaskManager from "@/components/teacher/TaskManager";
@@ -103,6 +105,7 @@ interface Student {
       subject: string;
     };
   }>;
+  dossierSummary?: DossierCardSummary | null;
   assignedAt: string;
 }
 
@@ -347,6 +350,10 @@ export default function TeacherDashboard() {
   // Progress modal state
   const [isProgressModalOpen, setIsProgressModalOpen] = useState(false);
   const [selectedProgressStudent, setSelectedProgressStudent] = useState<Student | null>(null);
+  // Dossier modal state (read-only view for College Prep / UACHIEVE mentors)
+  const [isDossierModalOpen, setIsDossierModalOpen] = useState(false);
+  const [selectedDossierStudent, setSelectedDossierStudent] = useState<{ id: number; name: string } | null>(null);
+  const [pendingDossierStudentId, setPendingDossierStudentId] = useState<number | null>(null);
   const [isUrlStateReady, setIsUrlStateReady] = useState(false);
   const [authTimedOut, setAuthTimedOut] = useState(false);
   const [studentGroupsLoading, setStudentGroupsLoading] = useState(false);
@@ -1290,8 +1297,25 @@ export default function TeacherDashboard() {
     if (program) {
       setSelectedProgram(program);
     }
+    const dossierStudentIdRaw = params.get("dossierStudentId");
+    const parsedDossierStudentId = dossierStudentIdRaw ? Number(dossierStudentIdRaw) : Number.NaN;
+    if (Number.isInteger(parsedDossierStudentId) && parsedDossierStudentId > 0) {
+      setPendingDossierStudentId(parsedDossierStudentId);
+    }
     setIsUrlStateReady(true);
   }, []);
+
+  useEffect(() => {
+    if (!pendingDossierStudentId || students.length === 0) return;
+    const match = students.find(
+      (s) => s.id === pendingDossierStudentId && isCollegePrepProgramName(s.program)
+    );
+    if (match) {
+      setSelectedDossierStudent({ id: match.id, name: match.name });
+      setIsDossierModalOpen(true);
+    }
+    setPendingDossierStudentId(null);
+  }, [pendingDossierStudentId, students]);
 
   useEffect(() => {
     if (!isUrlStateReady) return;
@@ -2000,6 +2024,26 @@ export default function TeacherDashboard() {
                                   {student.grade}
                                 </Badge>
                               )}
+                              {isCollegePrepProgramName(student.program) && student.dossierSummary && (
+                                <Badge
+                                  variant="outline"
+                                  className={cn(
+                                    "text-xs",
+                                    student.dossierSummary.status === "submitted"
+                                      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                                      : student.dossierSummary.status === "in_progress"
+                                        ? "border-amber-200 bg-amber-50 text-amber-700"
+                                        : "border-slate-200 bg-slate-50 text-slate-500"
+                                  )}
+                                >
+                                  Dossier:{" "}
+                                  {student.dossierSummary.status === "submitted"
+                                    ? "Submitted"
+                                    : student.dossierSummary.status === "in_progress"
+                                      ? `${student.dossierSummary.percent}%`
+                                      : "Not Started"}
+                                </Badge>
+                              )}
                             </div>
 
                             {/* School Info */}
@@ -2050,7 +2094,7 @@ export default function TeacherDashboard() {
                             <Button
                               size="sm"
                               variant="outline"
-                              className="flex-1 border-slate-300 hover:bg-slate-50 text-xs sm:text-sm h-8 sm:h-9"
+                              className="flex-1 border-slate-300 text-slate-700 hover:bg-slate-100 hover:text-slate-900 text-xs sm:text-sm h-8 sm:h-9"
                               onClick={() => {
                                 setSelectedProgressStudent(student);
                                 setIsProgressModalOpen(true);
@@ -2058,10 +2102,25 @@ export default function TeacherDashboard() {
                             >
                               View Details
                             </Button>
+                            {isCollegePrepProgramName(student.program) && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="border-slate-300 text-slate-700 hover:bg-slate-100 hover:text-slate-900 text-xs sm:text-sm h-8 sm:h-9 px-2.5 sm:px-3 shrink-0 flex items-center gap-1.5"
+                                onClick={() => {
+                                  setSelectedDossierStudent({ id: student.id, name: student.name });
+                                  setIsDossierModalOpen(true);
+                                }}
+                                aria-label={`View dossier for ${student.name}`}
+                              >
+                                <GraduationCap className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                                <span className="hidden xs:inline sm:hidden md:inline">Dossier</span>
+                              </Button>
+                            )}
                             <Button
                               size="sm"
                               variant="outline"
-                              className="border-slate-300 text-slate-700 hover:bg-slate-50 text-xs sm:text-sm h-8 sm:h-9 px-2.5 sm:px-3 shrink-0 flex items-center gap-1.5"
+                              className="border-slate-300 text-slate-700 hover:bg-slate-100 hover:text-slate-900 text-xs sm:text-sm h-8 sm:h-9 px-2.5 sm:px-3 shrink-0 flex items-center gap-1.5"
                               onClick={() => {
                                 setSelectedChatStudent(student);
                                 setSelectedChatParent(null); // Clear parent selection
@@ -3092,6 +3151,16 @@ export default function TeacherDashboard() {
           studentId={selectedProgressStudent.id}
           studentName={selectedProgressStudent.name}
           studentEmail={selectedProgressStudent.email}
+        />
+      )}
+
+      {/* Read-only College Prep / UACHIEVE Dossier Modal */}
+      {selectedDossierStudent && (
+        <StudentDossierModal
+          isOpen={isDossierModalOpen}
+          onClose={() => setIsDossierModalOpen(false)}
+          studentId={selectedDossierStudent.id}
+          studentName={selectedDossierStudent.name}
         />
       )}
     </SidebarProvider>

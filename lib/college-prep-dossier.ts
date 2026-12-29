@@ -5,11 +5,16 @@
 // Phase 2 (built, hidden until the DOSSIER_PHASE_2_ENABLED env var is "true"): major & career, projects, extracurriculars,
 // college preferences, counselor notes.
 
-import { DEFAULT_COUNTRY_CODE, normalizeCountryCode } from "@/lib/countries";
+import { normalizeCountryCode } from "@/lib/countries";
 
 export const COLLEGE_PREP_PROGRAM = 'College Prep';
 export const UACHIEVE_COLLEGE_PREP_PROGRAM = 'UACHIEVE College Prep';
-const COLLEGE_PREP_PROGRAM_NAMES = [COLLEGE_PREP_PROGRAM, UACHIEVE_COLLEGE_PREP_PROGRAM].map((program) => program.toLowerCase());
+export const COLLEGE_PREP_PROGRAM_NAMES = [COLLEGE_PREP_PROGRAM, UACHIEVE_COLLEGE_PREP_PROGRAM].map((program) => program.toLowerCase());
+
+/** True when a program label matches College Prep or UACHIEVE College Prep (case-insensitive, trimmed). */
+export function isCollegePrepProgramName(program: string | null | undefined): boolean {
+  return COLLEGE_PREP_PROGRAM_NAMES.includes((program || '').trim().toLowerCase());
+}
 
 /**
  * Phase 2 (Steps 2–4) stays hidden until Phase 1 has rolled out successfully.
@@ -32,7 +37,7 @@ export function hasCollegePrepAccess(enrollments: readonly EnrollmentLike[] | nu
   if (!Array.isArray(enrollments)) return false;
   return enrollments.some(
     (enrollment) =>
-      COLLEGE_PREP_PROGRAM_NAMES.includes((enrollment.program || '').trim().toLowerCase()) &&
+      isCollegePrepProgramName(enrollment.program) &&
       enrollment.isActive !== false &&
       (enrollment.access || 'unblocked') !== 'blocked',
   );
@@ -282,7 +287,7 @@ const emptyYear = (): GradeYearRecord => ({ courses: [], gpaUnweighted: '', gpaW
 
 export function createEmptyDossier(): CollegePrepDossierData {
   return {
-    personal: { firstName: '', lastName: '', gender: '', dateOfBirth: '', contactNumber: '', city: '', state: '', country: DEFAULT_COUNTRY_CODE },
+    personal: { firstName: '', lastName: '', gender: '', dateOfBirth: '', contactNumber: '', city: '', state: '', country: '' },
     academics: {
       highSchoolName: '',
       schoolDistrict: '',
@@ -778,4 +783,51 @@ export function formatGpa(entry: GpaEntry): string {
   if (!filled(entry.value)) return '—';
   if (entry.scale === '100') return `${entry.value}%`;
   return entry.scale ? `${entry.value} / ${entry.scale}` : entry.value;
+}
+
+export type DossierSummaryStatus = 'not_started' | 'in_progress' | 'submitted';
+
+export type DossierCardSummary = {
+  status: DossierSummaryStatus;
+  completedSections: number;
+  totalSections: number;
+  percent: number;
+  phase1SubmittedAt: string | null;
+  updatedAt: string | null;
+};
+
+type DossierRowMeta = {
+  phase1SubmittedAt?: Date | string | null;
+  updatedAt?: Date | string | null;
+} | null | undefined;
+
+const toIso = (value: Date | string | null | undefined): string | null => {
+  if (!value) return null;
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+};
+
+/** Compact status summary for mentor student cards and the read-only dossier modal header. */
+export function summarizeDossierStatus(row: unknown, ctx: SectionContext = {}): DossierCardSummary {
+  const meta = (row && typeof row === 'object' ? row : null) as DossierRowMeta;
+  const phase1SubmittedAt = toIso(meta?.phase1SubmittedAt);
+  const updatedAt = toIso(meta?.updatedAt);
+  const normalized = normalizeDossier(row);
+  const progress = getPhase1Progress(normalized, ctx);
+  const hasAnyContent = DOSSIER_SECTION_KEYS.some((section) => hasSectionContent(normalized, section));
+
+  const status: DossierSummaryStatus = phase1SubmittedAt
+    ? 'submitted'
+    : hasAnyContent || progress.completed > 0
+      ? 'in_progress'
+      : 'not_started';
+
+  return {
+    status,
+    completedSections: progress.completed,
+    totalSections: progress.total,
+    percent: progress.percent,
+    phase1SubmittedAt,
+    updatedAt,
+  };
 }
