@@ -7,10 +7,12 @@ import {
   editableDossierSections,
   getPhase1Progress,
   hasCollegePrepAccess,
+  isCollegePrepProgramName,
   isDossierSectionKey,
   normalizeDossier,
   sanitizeDossierSection,
 } from '@/lib/college-prep-dossier';
+import { getApplicationUrl, sendAcademicNotification } from '@/lib/academic-notifications';
 
 export const dynamic = 'force-dynamic';
 
@@ -154,10 +156,53 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Complete and save every Step 1 section before submitting.' }, { status: 400 });
     }
 
+    const isResubmission = Boolean(existing.phase1SubmittedAt);
     const row = await prisma.collegePrepDossier.update({
       where: { studentId },
       data: { phase1SubmittedAt: new Date() },
     });
+
+    // Notify all College Prep / UACHIEVE mentors assigned to this student + optional admin emails (best-effort).
+    try {
+      const links = await prisma.teacherStudent.findMany({
+        where: { studentId },
+        include: {
+          teacher: { select: { name: true, email: true } },
+        },
+      });
+      const mentorRecipients = links
+        .filter((link) => isCollegePrepProgramName(link.program))
+        .map((link) => ({ name: link.teacher.name, email: link.teacher.email }));
+      const adminRecipients = (process.env.COLLEGE_PREP_ADMIN_EMAILS || '')
+        .split(',')
+        .map((email) => email.trim())
+        .filter(Boolean)
+        .map((email) => ({ email, name: 'Counseling Team' }));
+      const recipients = [...mentorRecipients, ...adminRecipients];
+
+      if (recipients.length > 0) {
+        await sendAcademicNotification({
+          recipients,
+          subject: `${isResubmission ? 'Dossier Updated' : 'New Dossier Submitted'}: ${access.student.name}`,
+          heading: isResubmission ? 'UACHIEVE Dossier Resubmitted' : 'UACHIEVE Dossier Submitted',
+          message: isResubmission
+            ? `${access.student.name} updated and resubmitted Step 1 of their UACHIEVE Dashboard dossier.`
+            : `${access.student.name} completed and submitted Step 1 of their UACHIEVE Dashboard dossier.`,
+          details: [
+            { label: 'Student', value: access.student.name },
+            { label: 'Email', value: access.student.email },
+            { label: 'School', value: access.student.schoolName },
+            { label: 'Grade', value: access.student.grade },
+          ],
+          actionLabel: 'View Dossier',
+          actionUrl: getApplicationUrl(`/teacher-dashboard?tab=students&dossierStudentId=${studentId}`),
+          replyTo: access.student.email,
+        });
+      }
+    } catch (notifyError) {
+      console.error('Failed to send dossier submission notification:', notifyError);
+    }
+
     return NextResponse.json(buildPayload(row, access.student));
   } catch (error) {
     console.error('Error submitting college prep dossier:', error);

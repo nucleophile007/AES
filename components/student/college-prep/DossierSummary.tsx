@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
+import { getCountryName } from "@/lib/countries";
 import {
   COLLEGE_CRITERIA,
   CollegePrepDossierData,
@@ -109,7 +110,7 @@ export function DossierSummary({
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase())
     .join("");
-  const location = [personal.city, personal.state, personal.country].filter(Boolean).join(", ");
+  const location = [personal.city, personal.state, getCountryName(personal.country)].filter(Boolean).join(", ");
   const bestSat = getBestAttempt(testing, "SAT");
   const bestAct = getBestAttempt(testing, "ACT");
   const visibleGrades = getVisibleGradeLevels(currentGrade);

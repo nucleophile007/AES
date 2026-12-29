@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '../../../../lib/prisma';
 import { getUserFromRequest, hasRole } from '../../../../lib/auth';
+import { isCollegePrepProgramName, summarizeDossierStatus } from '@/lib/college-prep-dossier';
 
 export async function GET(request: NextRequest) {
   try {
@@ -38,6 +39,7 @@ export async function GET(request: NextRequest) {
             student: {
               include: {
                 enrollments: true,
+                collegePrepDossier: true,
                 submissions: {
                   include: {
                     assignment: true
@@ -75,7 +77,13 @@ export async function GET(request: NextRequest) {
       mainProgram: teacherStudent.student.program, // This comes from the Student model
       enrollments: teacherStudent.student.enrollments,
       recentSubmissions: teacherStudent.student.submissions,
-      assignedAt: teacherStudent.assignedAt
+      assignedAt: teacherStudent.assignedAt,
+      dossierSummary: isCollegePrepProgramName(teacherStudent.program)
+        ? summarizeDossierStatus(teacherStudent.student.collegePrepDossier, {
+            fallbackGrade: teacherStudent.student.grade,
+            fallbackGraduationYear: teacherStudent.student.graduationYear,
+          })
+        : null,
     }));
 
     return NextResponse.json({

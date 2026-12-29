@@ -4,11 +4,17 @@ import { NextRequest } from 'next/server';
 const authMocks = vi.hoisted(() => ({ getUserFromRequest: vi.fn(), hasRole: vi.fn() }));
 const prismaMocks = vi.hoisted(() => ({
   student: { findUnique: vi.fn() },
+  teacherStudent: { findMany: vi.fn() },
   collegePrepDossier: { findUnique: vi.fn(), upsert: vi.fn(), update: vi.fn() },
+}));
+const notificationMocks = vi.hoisted(() => ({
+  sendAcademicNotification: vi.fn().mockResolvedValue({ attempted: 0, sent: 0, failed: 0 }),
+  getApplicationUrl: vi.fn((path: string) => `https://acharyaes.com${path}`),
 }));
 
 vi.mock('@/lib/auth', () => authMocks);
 vi.mock('@/lib/prisma', () => ({ prisma: prismaMocks }));
+vi.mock('@/lib/academic-notifications', () => notificationMocks);
 
 import { GET, POST, PUT } from './route';
 
@@ -126,14 +132,49 @@ describe('/api/student/college-prep/dossier', () => {
     expect(prismaMocks.collegePrepDossier.update).not.toHaveBeenCalled();
   });
 
-  it('submits Step 1 when complete', async () => {
+  it('submits Step 1 when complete and notifies only College Prep / UACHIEVE mentors + admin emails', async () => {
+    process.env.COLLEGE_PREP_ADMIN_EMAILS = 'admin@example.com, counsel@example.com';
     prismaMocks.collegePrepDossier.findUnique.mockResolvedValue(completeRow);
+    prismaMocks.teacherStudent.findMany.mockResolvedValue([
+      { program: 'Tutoring', teacher: { name: 'Tutor Bob', email: 'tutor@example.com' } },
+      { program: 'College Prep', teacher: { name: 'Mentor One', email: 'm1@example.com' } },
+      { program: 'UACHIEVE College Prep', teacher: { name: 'Mentor Two', email: 'm2@example.com' } },
+    ]);
     const submittedAt = new Date('2026-12-10T12:00:00Z');
     prismaMocks.collegePrepDossier.update.mockResolvedValue({ ...completeRow, phase1SubmittedAt: submittedAt });
     const response = await POST(jsonRequest('POST', { action: 'submit-phase-1' }));
     expect(response.status).toBe(200);
     expect(prismaMocks.collegePrepDossier.update.mock.calls[0][0].where).toEqual({ studentId: 7 });
     expect((await response.json()).phase1SubmittedAt).toBe(submittedAt.toISOString());
+
+    expect(notificationMocks.sendAcademicNotification).toHaveBeenCalledTimes(1);
+    const args = notificationMocks.sendAcademicNotification.mock.calls[0][0];
+    expect(args.subject).toBe('New Dossier Submitted: Asha Rao');
+    expect(args.recipients.map((r: { email: string }) => r.email)).toEqual([
+      'm1@example.com',
+      'm2@example.com',
+      'admin@example.com',
+      'counsel@example.com',
+    ]);
+    expect(args.actionUrl).toBe('https://acharyaes.com/teacher-dashboard?tab=students&dossierStudentId=7');
+    delete process.env.COLLEGE_PREP_ADMIN_EMAILS;
+  });
+
+  it('uses updated subject line when resubmitting Step 1', async () => {
+    prismaMocks.collegePrepDossier.findUnique.mockResolvedValue({
+      ...completeRow,
+      phase1SubmittedAt: new Date('2026-12-09T10:00:00Z'),
+    });
+    prismaMocks.teacherStudent.findMany.mockResolvedValue([
+      { program: 'College Prep', teacher: { name: 'Mentor One', email: 'm1@example.com' } },
+    ]);
+    prismaMocks.collegePrepDossier.update.mockResolvedValue({
+      ...completeRow,
+      phase1SubmittedAt: new Date('2026-12-10T12:00:00Z'),
+    });
+    const response = await POST(jsonRequest('POST', { action: 'submit-phase-1' }));
+    expect(response.status).toBe(200);
+    expect(notificationMocks.sendAcademicNotification.mock.calls[0][0].subject).toBe('Dossier Updated: Asha Rao');
   });
 
   it('rejects unknown actions', async () => {

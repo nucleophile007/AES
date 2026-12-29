@@ -254,6 +254,19 @@ const COUNTRY_NAMES: Record<string, string> = {
 export type CountryCode = keyof typeof COUNTRY_NAMES;
 
 const COUNTRY_CODES = new Set(Object.keys(COUNTRY_NAMES));
+const COUNTRY_CODES_BY_NAME = new Map<string, CountryCode>(
+  Object.entries(COUNTRY_NAMES).map(([code, name]) => [name.toLowerCase(), code as CountryCode]),
+);
+const COUNTRY_ALIASES = new Map<string, CountryCode>([
+  ["usa", "US"],
+  ["u.s.", "US"],
+  ["u.s.a.", "US"],
+  ["united states of america", "US"],
+  ["america", "US"],
+  ["uk", "GB"],
+  ["u.k.", "GB"],
+  ["great britain", "GB"],
+]);
 const alphabeticalCountries = Object.entries(COUNTRY_NAMES)
   .map(([code, name]) => ({ code: code as CountryCode, name }))
   .filter((country) => country.code !== "US")
@@ -262,7 +275,19 @@ const alphabeticalCountries = Object.entries(COUNTRY_NAMES)
 export const DEFAULT_COUNTRY_CODE: CountryCode = "US";
 export const COUNTRY_OPTIONS = [{ code: DEFAULT_COUNTRY_CODE, name: COUNTRY_NAMES.US }, ...alphabeticalCountries];
 
-export function normalizeCountryCode(value: unknown): CountryCode {
-  const code = typeof value === "string" ? value.trim().toUpperCase() : "";
-  return COUNTRY_CODES.has(code) ? (code as CountryCode) : DEFAULT_COUNTRY_CODE;
+export function normalizeCountryCode(value: unknown): CountryCode | "" {
+  if (typeof value !== "string") return "";
+  const trimmed = value.trim();
+  if (!trimmed) return "";
+
+  const upper = trimmed.toUpperCase();
+  if (COUNTRY_CODES.has(upper)) return upper as CountryCode;
+
+  const lower = trimmed.toLowerCase();
+  return COUNTRY_CODES_BY_NAME.get(lower) ?? COUNTRY_ALIASES.get(lower) ?? "";
+}
+
+export function getCountryName(value: unknown): string {
+  const code = normalizeCountryCode(value);
+  return code ? COUNTRY_NAMES[code] : "";
 }

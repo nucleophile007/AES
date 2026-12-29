@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { getCountryName, normalizeCountryCode } from './countries';
 import {
   countWords,
   createEmptyDossier,
@@ -158,6 +159,23 @@ describe('Phase 1 completeness', () => {
     expect(getMissingFields(d, 'personal', { now })).toEqual(['City']);
     expect(getMissingFields(d, 'coursework', { now })).toEqual(['Grade 11 courses']);
     expect(getPhase1Progress(d, { now }).percent).toBe(50);
+  });
+
+  it('does not default blank or unknown countries to US', () => {
+    expect(createEmptyDossier().personal.country).toBe('');
+    expect(normalizeCountryCode('')).toBe('');
+    expect(normalizeCountryCode('Not a Country')).toBe('');
+    expect(normalizeCountryCode('India')).toBe('IN');
+    expect(normalizeCountryCode(' in ')).toBe('IN');
+    expect(normalizeCountryCode('United States')).toBe('US');
+    expect(normalizeCountryCode('USA')).toBe('US');
+    expect(getCountryName('US')).toBe('United States');
+    expect(getCountryName('IN')).toBe('India');
+    expect(getCountryName('')).toBe('');
+
+    const d = complete();
+    d.personal.country = normalizeCountryCode('');
+    expect(getMissingFields(d, 'personal', { now })).toEqual(['Country']);
   });
 
   it('needs a scored attempt when tests are taken', () => {
